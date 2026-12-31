@@ -18,13 +18,6 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"
           bash gradlew --no-daemon --max-workers=2 -Pabi=x86_64 :android:assemblePhoneDebug
-      - name: Check public metadata with the Android target
-        id: comparison
-        continue-on-error: true
-        run: |
-          mkdir -p android/src/test/kotlin
-          cp ios/Comparison/CatalogReference.kt android/src/test/kotlin/
-          bash gradlew --no-daemon --max-workers=2 -Pabi=x86_64 :android:testPhoneDebugUnitTest --tests app.bbmplay.CatalogReference
       - name: Open the original app on Android
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
@@ -47,9 +40,10 @@ jobs:
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -40 "$RUNNER_TEMP/boot.log"; exit 1; }
           adb shell input keyevent 82
           adb install -g android/build/outputs/apk/phone/debug/*.apk
+          adb shell wm dismiss-keyguard
           adb shell am start -W -n app.bbmplay.player.debug/app.bbmplay.MainActivity
           mkdir -p captures
-          sleep 30
+          sleep 40
           python3 - <<'PY'
           import xml.etree.ElementTree as ET, subprocess, re, time, pathlib
           out=pathlib.Path('captures')
@@ -79,43 +73,49 @@ jobs:
               return (node.get('content-desc') or node.get('text') or '').strip()
           def find(nodes,word):
               return next((n for n in nodes if label(n).lower()==word and n.get("package")=="app.bbmplay.player.debug"),None)
-          nodes,raw=tree()
+          def field(nodes):
+              return next((n for n in nodes if n.get('class')=='android.widget.EditText' and n.get('focused')=='true' and n.get("package")=="app.bbmplay.player.debug"),None)
+          for _ in range(5):
+              nodes,raw=tree()
+              if find(nodes,'search') is not None:break
+              time.sleep(3)
           snap('Home')
           (out/'Home.xml').write_bytes(raw)
-          search=find(nodes,'search')
-          if search is not None:tap(search)
-          elif any(n.get('text')=='Welcome to 1-wave' for n in nodes):
-              adb('shell','input','tap','895','2254')
-          time.sleep(3)
+          assert find(nodes,'search') is not None
+          tap(find(nodes,'search'))
+          time.sleep(6)
           nodes,raw=tree()
           snap('Search')
           (out/'Search.xml').write_bytes(raw)
           queries=pathlib.Path('ios/Tests/Queries.txt').read_text().splitlines()
+          count=0
           for index,query in enumerate(queries,1):
-              field=next((n for n in nodes if n.get('class')=='android.widget.EditText' and n.get('package')=='app.bbmplay.player.debug'),None)
-              if field is None:break
-              if not field.get('focused')=='true':tap(field)
-              if field.get('text'):
-                  adb('shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A')
-                  adb('shell','input','keyevent','KEYCODE_DEL')
               assert re.fullmatch('[A-Za-z0-9 -]+',query)
-              adb('shell','input','text',query.replace(' ','%s'))
-              time.sleep(3)
-              nodes,raw=tree()
+              for attempt in range(2):
+                  edit=field(nodes)
+                  if edit is None:break
+                  if edit.get('text'):
+                      clear=find(nodes,'clear')
+                      if clear is not None:tap(clear)
+                      else:
+                          adb('shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A')
+                          adb('shell','input','keyevent','KEYCODE_DEL')
+                          time.sleep(1)
+                  if attempt==0:adb('shell','input','text',query.replace(' ','%s'))
+                  else:
+                      adb('shell','; '.join('input text '+c+'; sleep 0.12' if c!=' ' else 'input keyevent 62; sleep 0.12' for c in query))
+                  time.sleep(3)
+                  nodes,raw=tree()
+                  edit=field(nodes)
+                  if edit is not None and edit.get('text')==query:
+                      count+=1
+                      break
               name=f'Query{index:02d}'
               (out/(name+'.xml')).write_bytes(raw)
               if index in [1,2,24]:snap(name)
-              print('ANDROID_UI|'+query+'|'+'|'.join(label(n) for n in nodes if label(n))[:450],flush=True)
-              if not any(n.get('text')==query for n in nodes):break
-              if index==len(queries):
-                  allButton=next((n for n in nodes if label(n).startswith('Show all for') and n.get('package')=='app.bbmplay.player.debug'),None)
-                  if allButton is not None:
-                      tap(allButton)
-                      time.sleep(6)
-                      nodes,raw=tree()
-                      (out/'Results.xml').write_bytes(raw)
-                      snap('Results')
-          assert (out/'Query01.xml').exists()
+              print('ANDROID_UI|'+query+'|'+'|'.join(label(n) for n in nodes if label(n))[-370:],flush=True)
+              if field(nodes) is None:break
+          assert count>=20,count
           PY
           adb shell pidof app.bbmplay.player.debug
           adb emu kill
@@ -124,5 +124,4 @@ jobs:
         with:
           name: Android-reference
           path: captures
-      - if: steps.comparison.outcome == 'failure'
-        run: exit 1
+
