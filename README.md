@@ -68,14 +68,16 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 
 ## What's new in 2.0.25
 
-- **A new look.** Raised buttons with a pink to purple glow, clearer cards and slightly taller glass bars. The song that plays now stands right under the greeting on phones.
+- **A new look.** Raised buttons with a pink to purple glow, clearer cards and slightly taller glass bars. On phones the song that plays now stands right under the greeting, and its cover fills the top of the player.
 - **Playlists play only their own songs.** When a playlist, album or your liked songs end, the music stops. Similar songs follow only if you turn on **Endless after playlists too** in Studio.
 - **Languages.** Choose the languages for suggestions in Settings > Music, and filter your own lists by language.
 - **Google Cast.** Play on Chromecast, Google TV and Nest speakers on the same Wi-Fi, from Android, Windows and Linux.
 - **Song and video.** Switch the player to the music video while the song keeps playing, give your playlists your own picture or GIF, and read lyrics with their translation.
+- **Your own radio stations.** Add a station by its stream address with the + on the Radio page.
 - **In numbers.** New graphs by day, week, month and year, with your top artists, albums and songs.
 - **Sorting and undo.** The same sorting in every list, remembered for each one, and Undo after removing songs, playlists and downloads.
 - **Windows and Linux.** Voice search that runs on your computer after a one-time 32 MB download, song lists in columns, Back and Forward, and the whole app by keyboard. The installed Linux .deb also starts faster.
+- **Laptops.** The window now always fits the screen, with larger minimise, maximise and close buttons, and a maximised window no longer covers the Windows taskbar.
 - **Android widget.** Raised buttons, a glowing play button in your accent colour, and tidier sizes.
 - **Fixes.** Around 30 faults fixed, a lighter side menu on Android TV, and colours that stand out in every theme.
 
@@ -109,7 +111,7 @@ A new look on every device, player buttons within thumb reach, tidier playlists,
 - Songs, albums, artists, playlists, charts, new releases and moods from YouTube Music
 - Lossless concerts in FLAC, many in 24-bit, from the Internet Archive
 - Free albums in FLAC under Creative Commons licences, and free classical recordings from Wikimedia Commons, each with its licence and maker
-- 50,000 radio stations, some of them lossless, on a receiver of their own with a tuner and presets. 7,700 of them are kept in the app for when the directory is down
+- 50,000 radio stations, some of them lossless, on a receiver of their own with a tuner and presets. Add your own by its stream address. 7,700 of them are kept in the app for when the directory is down
 - Music files on your device, and your own Navidrome or Subsonic server
 - Playlists and liked songs brought over from Spotify, Apple Music and YouTube Music with the file each service gives its users, and public playlists by link from YouTube Music, Deezer, Tidal, JioSaavn and Gaana. No password needed; unsure matches are shown for checking
 
