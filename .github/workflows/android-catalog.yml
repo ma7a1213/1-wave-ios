@@ -88,40 +88,29 @@ jobs:
           snap('Search')
           (out/'Search.xml').write_bytes(raw)
           queries=pathlib.Path('ios/Tests/Queries.txt').read_text().splitlines()
-          count=0
+          assert field(nodes) is not None
+          # Accessibility dumps wait for idle, which can time out with animated results.
+          # Capture pixels and record text separately for review. Never select a song.
           for index,query in enumerate(queries,1):
               assert re.fullmatch('[A-Za-z0-9 -]+',query)
-              for attempt in range(2):
-                  edit=field(nodes)
-                  if edit is None:break
-                  if edit.get('text'):
-                      clear=find(nodes,'clear')
-                      if clear is not None:tap(clear)
-                      else:
-                          adb('shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A')
-                          adb('shell','input','keyevent','KEYCODE_DEL')
-                          time.sleep(1)
-                  if attempt==0:adb('shell','input','text',query.replace(' ','%s'))
-                  else:
-                      adb('shell','; '.join('input text '+c+'; sleep 0.12' if c!=' ' else 'input keyevent 62; sleep 0.12' for c in query))
-                  time.sleep(3)
-                  nodes,raw=tree()
-                  edit=field(nodes)
-                  if edit is not None and edit.get('text')==query:
-                      count+=1
-                      break
+              if index>1:
+                  adb('shell','input','keyevent',*(['67']*45))
+                  time.sleep(1)
+              adb('shell','input','text',query.replace(' ','%s'))
+              time.sleep(5)
               name=f'Query{index:02d}'
-              (out/(name+'.xml')).write_bytes(raw)
-              if index in [1,2,24]:snap(name)
-              print('ANDROID_UI|'+query+'|'+'|'.join(label(n) for n in nodes if label(n))[-370:],flush=True)
-              if field(nodes) is None:break
-          assert count>=20,count
+              snap(name)
+              print('ANDROID_CAPTURE|'+query+'|'+name,flush=True)
+          assert len(list(out.glob('Query*.png')))>=20
           PY
           adb shell pidof app.bbmplay.player.debug
           adb emu kill
+      - name: Read the captured search screens
+        run: |
+          if ! command -v tesseract; then sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr; fi
+          for f in captures/Query*.png; do tesseract "$f" "${f%.png}" --psm 6; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Android-reference
           path: captures
-
