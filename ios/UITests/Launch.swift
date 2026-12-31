@@ -35,6 +35,25 @@ final class Launch: XCTestCase {
         XCTAssertGreaterThanOrEqual(after-before,8)
     }
 
+    func testSearchInterface() throws {
+        let app = XCUIApplication()
+        app.launch()
+        defer { app.terminate() }
+        let tab = app.buttons["dock-Search"]
+        guard tab.waitForExistence(timeout:25) else { XCTFail("Missing search tab"); return }
+        tab.tap()
+        let field = app.searchFields.firstMatch
+        if !field.waitForExistence(timeout:5) || !field.isHittable { app.swipeDown() }
+        guard field.waitForExistence(timeout:8) else { capture("Search field unavailable"); XCTFail("Missing search field"); return }
+        field.tap()
+        field.typeText("Adele Hello")
+        let result = app.descendants(matching:.any).matching(NSPredicate(format:"identifier BEGINSWITH 'catalog-track/'")).firstMatch
+        let found = result.waitForExistence(timeout:35)
+        capture("Live results")
+        XCTAssertTrue(found)
+        if found { print("SEARCH_UI|\(result.identifier)|\(result.label)") }
+    }
+
     func testTabsAndRestart() {
         let app = XCUIApplication()
         app.launch()

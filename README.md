@@ -1,6 +1,6 @@
 ## Unofficial iPhone community port
 
-[1-Wave iOS builds](https://github.com/ma7a1213/1-wave-ios/releases) · [Install and build](ios/README.md) · [Feature comparison](ios/PARITY.md) · [Testing](ios/TESTING.md)
+[1-Wave iOS builds](https://github.com/ma7a1213/1-wave-ios/releases) · [Install and build](ios/README.md) · [Music providers](ios/CATALOG.md) · [Feature comparison](ios/PARITY.md) · [Testing](ios/TESTING.md)
 
 The original 1-wave project by Aakash Sharma is described below. This fork adds an iPhone prerelease under GPL-3.0.
 

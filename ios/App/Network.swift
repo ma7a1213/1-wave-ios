@@ -194,7 +194,9 @@ struct Record: Identifiable {
         let filter = words.isEmpty ? "" : " AND (title:(\(words)) OR creator:(\(words)) OR subject:(\(words)))"
         let open = "licenseurl:(*creativecommons.org*) AND format:(Flac OR \"24bit Flac\" OR \"VBR MP3\" OR MP3)"
         let restricted = collection + " AND format:(Flac OR \"24bit Flac\")"
-        let expression = (recordings ? open : restricted) + " AND mediatype:audio AND NOT collection:stream_only" + filter
+        // Archive classifies Live Music Archive shows separately from ordinary audio.
+        let media = concerts ? "etree" : "audio"
+        let expression = (recordings ? open : restricted) + " AND mediatype:" + media + " AND NOT collection:stream_only" + filter
         let url = try endpoint("https://archive.org/advancedsearch.php", [
             "q":expression, "page":String(page), "fl[]":"identifier,title,creator,licenseurl",
             "sort[]":latest ? "publicdate desc" : "downloads desc", "rows":"40", "output":"json"])
@@ -265,12 +267,18 @@ enum Directory {
 
     static func commons(_ query: String, offset: Int = 0) async throws -> [Song] {
         let words = query.split { !$0.isLetter && !$0.isNumber }.joined(separator:" ")
-        let url = try endpoint("https://commons.wikimedia.org/w/api.php", [
+        var params = [
             "formatversion":"2", "iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|ObjectName",
-            "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40","gsroffset":String(offset),"iiextmetadatalanguage":"en",
+            "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40","iiextmetadatalanguage":"en",
             "gsrsearch":"filemime:flac " + (words.isEmpty ? "classical" : words),
-            "prop":"imageinfo", "iiprop":"url|size|mime|extmetadata"])
-        let response = try await Network.json(url)
+            "prop":"imageinfo", "iiprop":"url|size|mime|extmetadata"]
+        if offset > 0 { params["gsroffset"] = String(offset) }
+        let url = try endpoint("https://commons.wikimedia.org/w/api.php",params)
+        var response = try await Network.json(url)
+        if response.object("error").text("code") == "cirrussearch-too-busy-error" {
+            try await Task.sleep(nanoseconds:3_000_000_000)
+            response = try await Network.json(url)
+        }
         if response["error"] != nil { throw Failure("Wikimedia Commons search is busy. Please try again.") }
         let pages = response.object("query").rows("pages")
         return pages.sorted { (Int($0.text("index")) ?? 0) < (Int($1.text("index")) ?? 0) }.compactMap { page in

@@ -9,7 +9,7 @@ struct CatalogRow: View {
                 Art(song:item.display,size:52)
                 Caption(song:item.display)
             }
-        }
+        }.accessibilityIdentifier("catalog-" + item.id)
     }
 }
 

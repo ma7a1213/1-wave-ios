@@ -2,6 +2,10 @@
 
 An unofficial community port of [Aakash Sharma’s 1-Wave](https://github.com/xskysharma/1-wave), based on 2.0.27 at `279afd3`. The latest stable release at the time of the fork was v2.0.25. This is a prerelease with partial feature coverage. See [parity](PARITY.md) and [testing](TESTING.md).
 
+## Online music
+
+See [catalog sources and access requirements](CATALOG.md). Search → All combines live metadata with your own tracks and open recordings. Open a catalog item for provider links and library matches. Explore → YouTube Music supports the official player for shared links and optional Data API search with your own key. Home reloads trends, releases and related artists without installing an update.
+
 ## Install an unsigned build
 
 1. Download `1-Wave-iOS.ipa` and its matching `.sha256` from [community releases](https://github.com/ma7a1213/1-wave-ios/releases). On Windows run `Get-FileHash .\1-Wave-iOS.ipa -Algorithm SHA256`. Compare the whole value before signing.
@@ -33,7 +37,7 @@ The preparation step expands the upstream radio database and regenerates the che
 
 ## Data, rights and dependencies
 
-The app stores its JSON library and imported audio in Application Support. Files imports make private copies. Album artwork can be evicted. The app keeps the server account in Keychain and generates fresh Subsonic tokens. The library stores server song identifiers. Playlist exports contain titles, artists and durations. Custom station addresses are saved as supplied, so use public stream addresses. Home requests release metadata from Internet Archive. Browsing and playback contact the selected provider, artwork host or radio broadcaster directly. Each service receives ordinary network request data. There are no advertising or analytics SDKs.
+The app stores its JSON library and imported audio in Application Support. Files imports make private copies. Album artwork can be evicted. The app keeps the server account in Keychain and generates fresh Subsonic tokens. The library stores server song identifiers. Playlist exports contain titles, artists and durations. Custom station addresses are saved as supplied, so use public stream addresses. Home requests metadata from Deezer and Internet Archive. Searches and lyric requests can send song information to the selected services. See the [provider list](CATALOG.md). Browsing and playback contact the selected provider, artwork host or radio broadcaster directly. Each service receives ordinary network request data. There are no advertising or analytics SDKs.
 
 Use the source link in each track menu to review author and licence information. Saving is available for supported open licences and authorized server downloads. The app does not extract protected streams. Local imports and their lyrics are the user's responsibility.
 

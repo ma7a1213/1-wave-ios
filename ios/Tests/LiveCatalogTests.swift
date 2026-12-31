@@ -51,6 +51,9 @@ final class LiveCatalogTests: XCTestCase {
         let offset = try XCTUnwrap(first.next)
         let more = try await client.page("search",query:"Adele",offset:offset,limit:5)
         XCTAssertNotEqual(first.items.first?.id,more.items.first?.id)
+        let shows = try await Record.search("",concerts:true,latest:true)
+        XCTAssertFalse(shows.isEmpty)
+        print("CONCERTS|\(shows.count)")
         let releases = try await Record.search("",concerts:false,latest:true)
         XCTAssertFalse(releases.isEmpty)
         let refreshed = try await Record.search("",concerts:false,latest:true)
@@ -125,11 +128,9 @@ final class LiveCatalogTests: XCTestCase {
             let tracks = try await Directory.commons("classical")
             print("COMMONS|\(tracks.count)")
         } catch { print("COMMONS_ERROR|\(error.localizedDescription)") }
-        for concerts in [true,false] {
-            do {
-                let releases = try await Record.search("",concerts:concerts,latest:true)
-                print("ARCHIVE|\(concerts)|\(releases.count)")
-            } catch { print("ARCHIVE_ERROR|\(error.localizedDescription)") }
-        }
+        do {
+            let recordings = try await Record.search("Sousa",concerts:false,recordings:true)
+            print("RECORDINGS|\(recordings.count)")
+        } catch { print("ARCHIVE_ERROR|\(error.localizedDescription)") }
     }
 }
