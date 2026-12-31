@@ -1,0 +1,21 @@
+name: 1-Wave iOS
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ios/**', '.github/workflows/build-ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: xcodebuild -version
+      - run: bash gradlew -p ios/core jvmTest linkReleaseFrameworkIosArm64 linkDebugFrameworkIosSimulatorArm64
