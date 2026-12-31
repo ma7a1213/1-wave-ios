@@ -49,24 +49,73 @@ jobs:
           adb install -g android/build/outputs/apk/phone/debug/*.apk
           adb shell am start -W -n app.bbmplay.player.debug/app.bbmplay.MainActivity
           mkdir -p captures
-          sleep 25
-          adb exec-out screencap -p > captures/Home.png
-          adb shell uiautomator dump /sdcard/view.xml
-          adb pull /sdcard/view.xml captures/view.xml
+          sleep 30
           python3 - <<'PY'
-          import xml.etree.ElementTree as ET, subprocess, re, time
-          nodes=list(ET.parse("captures/view.xml").iter("node"))
+          import xml.etree.ElementTree as ET, subprocess, re, time, pathlib
+          out=pathlib.Path('captures')
+          def adb(*args):
+              return subprocess.run(["adb",*args],timeout=25,check=True,stdout=subprocess.PIPE).stdout
+          def snap(name):
+              (out/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+          def tree():
+              for _ in range(3):
+                  try:
+                      adb('shell','uiautomator','dump','/sdcard/view.xml')
+                      raw=adb('exec-out','cat','/sdcard/view.xml')
+                      nodes=list(ET.fromstring(raw).iter('node'))
+                      if not nodes:continue
+                      wait=next((n for n in nodes if n.get('text')=='Wait' and n.get('package')=='android'),None)
+                      if wait is not None:
+                          tap(wait)
+                          continue
+                      return nodes,raw
+                  except Exception as e:print(type(e).__name__,flush=True)
+              raise RuntimeError('Android UI unavailable')
           def tap(node):
               x,y,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
-              subprocess.run(["adb","shell","input","tap",str((x+r)//2),str((y+b)//2)],check=True)
-              time.sleep(4)
-          for node in nodes:
-              if (node.get("content-desc") or node.get("text") or "").lower()=="search":
-                  tap(node)
-                  subprocess.run(["adb","shell","input","text","Adele%sHello"],check=True)
-                  time.sleep(8)
-                  subprocess.run(["adb","exec-out","screencap","-p"],stdout=open("captures/Search.png","wb"),check=True)
-                  break
+              adb("shell","input","tap",str((x+r)//2),str((y+b)//2))
+              time.sleep(2)
+          def label(node):
+              return (node.get('content-desc') or node.get('text') or '').strip()
+          def find(nodes,word):
+              return next((n for n in nodes if label(n).lower()==word and n.get("package")=="app.bbmplay.player.debug"),None)
+          nodes,raw=tree()
+          snap('Home')
+          (out/'Home.xml').write_bytes(raw)
+          search=find(nodes,'search')
+          if search is not None:tap(search)
+          elif any(n.get('text')=='Welcome to 1-wave' for n in nodes):
+              adb('shell','input','tap','895','2254')
+          time.sleep(3)
+          nodes,raw=tree()
+          snap('Search')
+          (out/'Search.xml').write_bytes(raw)
+          queries=pathlib.Path('ios/Tests/Queries.txt').read_text().splitlines()
+          for index,query in enumerate(queries,1):
+              field=next((n for n in nodes if n.get('class')=='android.widget.EditText' and n.get('package')=='app.bbmplay.player.debug'),None)
+              if field is None:break
+              if not field.get('focused')=='true':tap(field)
+              if field.get('text'):
+                  adb('shell','input','keycombination','KEYCODE_CTRL_LEFT','KEYCODE_A')
+                  adb('shell','input','keyevent','KEYCODE_DEL')
+              assert re.fullmatch('[A-Za-z0-9 -]+',query)
+              adb('shell','input','text',query.replace(' ','%s'))
+              time.sleep(3)
+              nodes,raw=tree()
+              name=f'Query{index:02d}'
+              (out/(name+'.xml')).write_bytes(raw)
+              if index in [1,2,24]:snap(name)
+              print('ANDROID_UI|'+query+'|'+'|'.join(label(n) for n in nodes if label(n))[:450],flush=True)
+              if not any(n.get('text')==query for n in nodes):break
+              if index==len(queries):
+                  allButton=next((n for n in nodes if label(n).startswith('Show all for') and n.get('package')=='app.bbmplay.player.debug'),None)
+                  if allButton is not None:
+                      tap(allButton)
+                      time.sleep(6)
+                      nodes,raw=tree()
+                      (out/'Results.xml').write_bytes(raw)
+                      snap('Results')
+          assert (out/'Query01.xml').exists()
           PY
           adb shell pidof app.bbmplay.player.debug
           adb emu kill
