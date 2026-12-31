@@ -103,14 +103,17 @@ extension Player {
                     let data = try Files.read(url, limit:1_000_000)
                     guard let text = String(data:data, encoding:.utf8) else { throw Failure("Choose UTF-8 lyrics.") }
                     library.lyrics[id] = text
-                } else if url.pathExtension.lowercased() == "json" {
-                    let data = try Files.read(url, limit:8_000_000)
-                    let transfer = try JSONDecoder().decode(Transfer.self, from:data)
-                    let list = try transfer.match(in:library)
-                    library.lists.append(list)
-                    if list.songs.count < transfer.songs.count {
-                        error = "Matched \(list.songs.count) of \(transfer.songs.count) tracks. Missing or ambiguous titles were skipped."
-                    }
+                } else if ["json","csv","txt","tsv","xml","plist"].contains(url.pathExtension.lowercased()) {
+                    let snapshot = library
+                    let (lists,total) = try await Task.detached {
+                        let transfers = try Transfer.read(url)
+                        let lists = transfers.compactMap { try? $0.match(in:snapshot) }
+                        return (lists,transfers.reduce(0) { $0 + $1.songs.count })
+                    }.value
+                    guard !lists.isEmpty else { throw Failure("No matching songs. Import the music first.") }
+                    let matches = lists.reduce(0) { $0 + $1.songs.count }
+                    library.lists.append(contentsOf:lists)
+                    if matches < total { error = "Matched \(matches) of \(total) songs. Missing or ambiguous titles were skipped." }
                 } else {
                     let (song, name) = try await Files.importSong(url)
                     library.remember([song])

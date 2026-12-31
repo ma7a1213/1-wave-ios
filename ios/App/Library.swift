@@ -46,6 +46,82 @@ struct Transfer: Codable {
         songs = library.resolve(list.songs).map { Entry(title: $0.title, artist: $0.artist, seconds: $0.seconds) }
     }
 
+    init(name: String, songs: [Entry]) {
+        self.name = name
+        self.songs = songs
+    }
+
+    static func read(_ url: URL) throws -> [Self] {
+        let data = try Files.read(url, limit:16_000_000)
+        let fallback = url.deletingPathExtension().lastPathComponent
+        switch url.pathExtension.lowercased() {
+        case "csv", "tsv", "txt":
+            let text = String(data:data,encoding:.utf8) ?? String(data:data,encoding:.utf16) ?? ""
+            return [try delimited(text,name:fallback)]
+        case "xml", "plist":
+            let object = try PropertyListSerialization.propertyList(from:data,format:nil) as? Object ?? [:]
+            let tracks = object.object("Tracks")
+            return object.rows("Playlists").prefix(200).compactMap { list in
+                let rows = list.rows("Playlist Items").prefix(10000).compactMap { item -> Entry? in
+                    let song = tracks.object(item.text("Track ID"))
+                    guard !song.text("Name").isEmpty else { return nil }
+                    return Entry(title:song.text("Name"),artist:song.text("Artist"),seconds:0)
+                }
+                return rows.isEmpty ? nil : Self(name:list.text("Name"),songs:rows)
+            }
+        default:
+            if let original = try? JSONDecoder().decode(Self.self,from:data) { return [original] }
+            let object = try JSONSerialization.jsonObject(with:data) as? Object ?? [:]
+            let lists = object.rows("playlists")
+            return (lists.isEmpty ? [object] : lists).prefix(200).compactMap { list in
+                let items = list.rows("items") + list.rows("tracks")
+                let rows = items.prefix(10000).compactMap { item -> Entry? in
+                    let track = item["track"] as? Object ?? item
+                    let title = track["trackName"] as? String ?? track.text("track")
+                    let artist = track["artistName"] as? String ?? track.text("artist")
+                    return title.isEmpty ? nil : Entry(title:title,artist:artist,seconds:0)
+                }
+                return rows.isEmpty ? nil : Self(name:list["name"] as? String ?? fallback,songs:rows)
+            }
+        }
+    }
+
+    static func delimited(_ input: String, name: String) throws -> Self {
+        let text = input.replacingOccurrences(of:"\u{feff}",with:"")
+        let delimiter: Character = text.prefix(500).contains("\t") ? "\t" : ","
+        var quoted = false
+        var field = ""
+        var row: [String] = []
+        var rows: [[String]] = []
+        var chars = (text + "\n").makeIterator()
+        while let c = chars.next() {
+            if c == "\"" {
+                if quoted {
+                    var next = chars
+                    if next.next() == "\"" { field.append(c); chars = next; continue }
+                }
+                quoted.toggle()
+            } else if !quoted && (c == delimiter || c.isNewline) {
+                row.append(field.trimmingCharacters(in:.whitespacesAndNewlines))
+                field = ""
+                if c.isNewline {
+                    if !row.allSatisfy(\.isEmpty) { rows.append(row) }
+                    row = []
+                }
+                guard row.count < 512, rows.count <= 10001 else { throw Failure("Playlist too large.") }
+            } else { field.append(c) }
+        }
+        let headers = rows.first?.map { $0.lowercased() } ?? []
+        guard !quoted, let title = headers.firstIndex(where:{ ["title","name","track name","track","song name"].contains($0) }),
+              let artist = headers.firstIndex(where:{ ["artist","artist name","artist name(s)","artists"].contains($0) }) else {
+            throw Failure("Choose a table with track and artist columns.")
+        }
+        return Self(name:name,songs:rows.dropFirst().compactMap { row in
+            guard row.indices.contains(max(title,artist)), !row[title].isEmpty else { return nil }
+            return Entry(title:row[title],artist:row[artist],seconds:0)
+        })
+    }
+
     func match(in library: Library) throws -> Playlist {
         guard format == "1-wave/1", (1...10000).contains(songs.count) else { throw Failure("Invalid 1-Wave playlist.") }
         func key(_ title: String, _ artist: String) -> String {

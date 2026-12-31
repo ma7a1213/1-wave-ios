@@ -28,7 +28,7 @@ struct CollectionView: View {
                 }.onDelete { p.library.lists.remove(atOffsets:$0); p.save() }
             }
         }.scrollContentBackground(.hidden).background(Ground())
-        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio,.json],allowsMultipleSelection:true) { result in
+        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio,.json,.commaSeparatedText,.plainText,.xml,.propertyList],allowsMultipleSelection:true) { result in
             Task { await p.receive(result) }
         }
         .alert("New playlist",isPresented:$adding) {
@@ -218,6 +218,75 @@ struct ServerView: View {
                 }.disabled(busy)
             }.textInputAutocapitalization(.never).autocorrectionDisabled()
         }.navigationTitle("Your music server")
+    }
+}
+
+struct ServerBrowser: View {
+    let account: Account
+    @State private var mode = "New releases"
+    @State private var query = ""
+    @State private var collections: [ServerCollection] = []
+    @State private var issue: String?
+    @State private var loading = false
+    var body: some View {
+        List {
+            Picker("Show",selection:$mode) {
+                ForEach(["New releases","Recently played","Most played","Albums","Playlists"],id:\.self) { Text($0) }
+            }
+            if loading { ProgressView() }
+            if let issue { Text(issue) }
+            ForEach(collections) { row in
+                let song = Song(id:account.identity + ":" + row.id,title:row.title,artist:row.artist,source:.server,coverID:row.coverID)
+                if song.matches(query) {
+                    NavigationLink {
+                        ServerAlbum(account:account,collection:row)
+                    } label: {
+                        HStack { Art(song:song,size:52); Caption(song:song) }
+                    }
+                }
+            }
+        }.navigationTitle("Music server").searchable(text:$query)
+        .task(id:mode) {
+            loading = true
+            issue = nil
+            collections = []
+            do {
+                let found = try await account.collections(mode)
+                try Task.checkCancellation()
+                collections = found
+                if found.isEmpty { issue = "No collections found." }
+            } catch { if Task.isCancelled { return }; issue = error.localizedDescription }
+            loading = false
+        }
+    }
+}
+
+struct ServerAlbum: View {
+    @EnvironmentObject var p: Player
+    let account: Account
+    let collection: ServerCollection
+    @State private var songs: [Song] = []
+    @State private var issue: String?
+    var body: some View {
+        List {
+            if let issue { Text(issue) }
+            else if songs.isEmpty { ProgressView() }
+            else {
+                Button("Play all") { p.play(songs) }
+                Button("Save as local playlist") {
+                    p.library.remember(songs)
+                    p.library.lists.append(Playlist(name:collection.title,songs:songs.map(\.id)))
+                    p.save()
+                }
+                Tracks(songs:songs)
+            }
+        }.navigationTitle(collection.title)
+        .task {
+            do {
+                songs = try await account.open(collection)
+                if songs.isEmpty { issue = "Empty collection." }
+            } catch { issue = error.localizedDescription }
+        }
     }
 }
 

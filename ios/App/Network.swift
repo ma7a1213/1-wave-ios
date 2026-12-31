@@ -102,14 +102,40 @@ struct Account: Codable {
         } else {
             rows = try await ask("search3", ["query":query, "songCount":"150"]).object("searchResult3").rows("song")
         }
+        return tracks(rows)
+    }
+
+    func tracks(_ rows: [Object]) -> [Song] {
+        let prefix = identity + ":"
         return rows.compactMap { item in
             let id = item.text("id")
             guard !id.isEmpty else { return nil }
-            return Song(id: identity + ":" + id, title: item.text("title"), artist: item.text("artist"), album: item.text("album"),
+            return Song(id: prefix + id, title: item.text("title"), artist: item.text("artist"), album: item.text("album"),
                         source: .server, serverID: id, coverID: item["coverArt"] as? String,
                         quality: item.text("suffix").uppercased(), seconds: Int(item.text("duration")) ?? 0, canSave: true)
         }
     }
+    func collections(_ mode: String) async throws -> [ServerCollection] {
+        let items: [Object]
+        if mode == "Playlists" {
+            items = try await ask("getPlaylists").object("playlists").rows("playlist")
+        } else {
+            let types = ["New releases":"newest","Recently played":"recent","Most played":"frequent","Albums":"alphabeticalByName"]
+            items = try await ask("getAlbumList2",["type":types[mode] ?? "newest","size":"500"]).object("albumList2").rows("album")
+        }
+        return items.compactMap { item in
+            guard !item.text("id").isEmpty else { return nil }
+            return ServerCollection(id:item.text("id"),title:item.text("name"),artist:item.text("artist"),
+                                    coverID:item["coverArt"] as? String,playlist:mode == "Playlists")
+        }
+    }
+
+    func open(_ collection: ServerCollection) async throws -> [Song] {
+        let params = ["id":collection.id]
+        if collection.playlist { return try await tracks(ask("getPlaylist",params).object("playlist").rows("entry")) }
+        return try await tracks(ask("getAlbum",params).object("album").rows("song"))
+    }
+
     func lyrics(_ id: String) async throws -> String {
         let result = try await ask("getLyricsBySongId", ["id":id])
         guard let version = result.object("lyricsList").rows("structuredLyrics").first else { throw Failure("No server lyrics found.") }
@@ -121,6 +147,14 @@ struct Account: Codable {
             return String(format:"[%02d:%02d.%03d]", ms / 60000, ms / 1000 % 60, ms % 1000) + words
         }.joined(separator:"\n")
     }
+}
+
+struct ServerCollection: Identifiable {
+    let id: String
+    let title: String
+    let artist: String
+    let coverID: String?
+    let playlist: Bool
 }
 
 struct Record: Identifiable {

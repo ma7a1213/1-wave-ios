@@ -93,7 +93,7 @@ struct Home: View {
         .background(Ground()).toolbar(.hidden,for:.navigationBar)
         .task { if records.isEmpty { await refresh() } }
         .refreshable { await refresh() }
-        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio,.json],allowsMultipleSelection:true) { result in
+        .fileImporter(isPresented:$importing,allowedContentTypes:[.audio,.json,.commaSeparatedText,.plainText,.xml,.propertyList],allowsMultipleSelection:true) { result in
             Task { await p.receive(result) }
         }
     }
@@ -226,7 +226,11 @@ struct Discover: View {
                     NavigationLink("Playlists") { CollectionView() }
                 }
             }
-            if scope == "Server" && p.account == nil { NavigationLink("Connect Navidrome or Subsonic") { ServerView() } }
+            if scope == "Server" {
+                if let account = p.account {
+                    NavigationLink("Server albums and playlists") { ServerBrowser(account:account) }
+                } else { NavigationLink("Connect Navidrome or Subsonic") { ServerView() } }
+            }
             ForEach(albums) { record in
                 NavigationLink { Album(record:record) } label: {
                     HStack { Art(song:record.display,size:54); Caption(song:record.display) }

@@ -21,6 +21,14 @@ final class WaveTests: XCTestCase {
         XCTAssertThrowsError(try transfer.match(in:Library()))
     }
 
+    func testPlaylistTable() throws {
+        let table = "Track Name,Artist Name\r\n\"a, b\",\"c\"\"d\"\r\n"
+        let result = try Transfer.delimited(table,name:"test")
+        XCTAssertEqual(result.songs.first?.title,"a, b")
+        XCTAssertEqual(result.songs.first?.artist,"c\"d")
+        XCTAssertThrowsError(try Transfer.delimited("bad,input",name:"test"))
+    }
+
     func testAuth() throws {
         let account = Account(address:"https://example.org/media", user:"a+b", password:"never-in-URL")
         let url = try account.url("stream", ["id":"abc&123"])
