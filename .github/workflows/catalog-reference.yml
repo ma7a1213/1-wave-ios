@@ -1,0 +1,21 @@
+name: Original 1-Wave catalog comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Exercise the upstream desktop network stack
+        run: |
+          cp ios/Comparison/CatalogReference.kt desktop/src/test/kotlin/
+          xvfb-run -a bash gradlew --no-daemon --max-workers=2 -Pdesktop :desktop:test --tests app.bbmplay.CatalogReference
