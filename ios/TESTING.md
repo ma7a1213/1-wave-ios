@@ -1,6 +1,6 @@
 # Verification record
 
-The [initial native build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53004208820) used Xcode 26.6. Two Kotlin test cases covered timestamp parsing, offsets, preset values and Creative Commons URLs. Three XCTest cases passed for library serialization and matching, Subsonic request construction and the packaged radio directory. One XCUITest opened each initial tab and relaunched the app. The initial device IPA passed the package verifier on macOS and Windows. Archive search separately returned title, identifier and creator metadata.
+The [initial native build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53004208820) used Xcode 26.6. Two Kotlin test cases covered timestamp parsing, offsets, preset values and Creative Commons URLs. Three XCTest cases passed for library serialization and matching, Subsonic request construction and the packaged radio directory. One XCUITest opened each initial tab and relaunched the app. The initial device IPA passed the package verifier on macOS and Windows. Archive search separately returned title, identifier and creator metadata. Radio Browser returned ten rows and seven HTTPS addresses in a small directory request. Commons returned a busy error twice. These checks requested metadata only. The Windows verifier also rejected edited in-memory copies with the Intel CPU type and the iOS Simulator build platform.
 
 ## Remaining hardware and service checks
 

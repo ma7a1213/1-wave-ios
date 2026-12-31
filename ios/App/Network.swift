@@ -231,7 +231,9 @@ enum Directory {
             "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40",
             "gsrsearch":"filemime:flac " + (query.isEmpty ? "classical" : query),
             "prop":"imageinfo", "iiprop":"url|extmetadata"])
-        let pages = try await Network.json(url).object("query").object("pages")
+        let response = try await Network.json(url)
+        if response["error"] != nil { throw Failure("Wikimedia Commons search is busy. Please try again.") }
+        let pages = response.object("query").object("pages")
         return pages.values.compactMap { item in
             guard let page = item as? Object, let info = page.rows("imageinfo").first,
                   let stream = secure(info.text("url")), stream.host == "upload.wikimedia.org" else { return nil }
