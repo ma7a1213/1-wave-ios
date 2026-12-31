@@ -1,14 +1,21 @@
 name: 1-Wave iOS
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a community prerelease after tests
+        type: boolean
+        default: false
   push:
     paths: ['ios/**', '.github/workflows/build-ios.yml']
 permissions:
   contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  build:
-    runs-on: macos-15
-    timeout-minutes: 45
+  core:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
@@ -17,5 +24,54 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: xcodebuild -version
-      - run: bash gradlew -p ios/core jvmTest linkReleaseFrameworkIosArm64 linkDebugFrameworkIosSimulatorArm64
+      - run: bash gradlew -p ios/core jvmTest
+  build:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Configure Xcode and generate project
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          bash ios/prepare.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Xcode-project
+          path: ios/OneWave.xcodeproj
+      - run: bash gradlew -p ios/core linkReleaseFrameworkIosArm64
+      - run: bash ios/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 1-Wave-iOS
+          if-no-files-found: error
+          path: |
+            ios/1-Wave-iOS.ipa
+            ios/1-Wave-iOS.ipa.sha256
+      - run: bash gradlew -p ios/core linkDebugFrameworkIosSimulatorArm64
+      - name: Run XCTest and XCUITest
+        working-directory: ios
+        run: |
+          phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in reversed(list(json.load(sys.stdin)["devices"].values())) for d in group if d["name"].startswith("iPhone")))')
+          xcodebuild test -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath Derived
+  release:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [core, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: 1-Wave-iOS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c 1-Wave-iOS.ipa.sha256
+          gh release create "ios-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "1-Wave iOS • Community build $GITHUB_RUN_NUMBER" --notes "Unofficial GPL-3.0 port of Aakash Sharma’s 1-Wave. Unsigned iPhone build for re-signing. See ios/README.md in the corresponding source for installation, tests and limitations." 1-Wave-iOS.ipa 1-Wave-iOS.ipa.sha256

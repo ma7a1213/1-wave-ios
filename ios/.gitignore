@@ -1,0 +1,7 @@
+App/Stations.tsv
+Derived/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.sha256
+Payload/

@@ -1,0 +1,52 @@
+name: OneWave
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    GENERATE_INFOPLIST_FILE: YES
+    "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": "$(inherited) $(SRCROOT)/core/build/bin/iosArm64/releaseFramework"
+    "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]": "$(inherited) $(SRCROOT)/core/build/bin/iosSimulatorArm64/debugFramework"
+targets:
+  OneWave:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: ../LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.onewave.community.ios
+        INFOPLIST_FILE: Info.plist
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: 1
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        OTHER_LDFLAGS: "$(inherited) -framework WaveCore -lsqlite3"
+  WaveTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: OneWave
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.onewave.community.tests
+  WaveUI:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: OneWave
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.onewave.community.ui
+schemes:
+  OneWave:
+    build:
+      targets:
+        OneWave: all
+    test:
+      targets: [WaveTests, WaveUI]
