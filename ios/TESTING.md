@@ -16,6 +16,20 @@ The [initial native build](https://github.com/ma7a1213/1-wave-ios/actions/runs/5
 | Signing | Unsigned. No LC_CODE_SIGNATURE, code resources or embedded provisioning profile |
 | Resources | Compiled icons, GPL, component notices, nine font notices, 41 font files matching upstream, 7,707 directory entries |
 
+## Simulator and release results
+
+The original combined build reached its simulator timeout after the device package had been verified and uploaded. [The separate simulator rerun](https://github.com/ma7a1213/1-wave-ios/actions/runs/53011070149) compiled the tests first and passed the XCTest and XCUITest step. Git comparison confirmed identical app, Info.plist, shared Kotlin, Gradle module, XcodeGen spec and test sources between the packaged revision and the rerun.
+
+The six XCTest cases cover library serialization, exact playlist matching, repeated backup restore, CSV quoting, Subsonic request construction, HTTPS filtering, local silent WAV import and playback state, favorites, seeking, transport changes, lossless bypass, EQ validation and the bundled station list. XCUITest selects Library, Explore, Search and Home, then terminates and relaunches the app. Tests use a silent audio fixture. They cannot establish audible fidelity.
+
+The [public beta](https://github.com/ma7a1213/1-wave-ios/releases/tag/ios-1.0.0-beta.9) points to the device build commit. The downloaded IPA and checksum matched the local files byte for byte over unauthenticated HTTPS.
+
+## Visual comparison
+
+The iPhone 17 Pro simulator produced four screenshots in the [test run](https://github.com/ma7a1213/1-wave-ios/actions/runs/53011070149). Six XCTest cases and one XCUITest passed with zero failures. Compared with the original [Android Home](../docs/images/11780_0_owp4.jpg) and [Search](../docs/images/11782_1_2k96.jpg), the iPhone build retains the logo, greeting, three shortcuts, cover shelves and floating four-item navigation. Its background is pinker, its greeting lighter, and search uses a full page with a top field. The empty library omits the currently playing card, history and artist rows. The captured Home loaded Archive metadata and covers. These captures do not cover an active player, lyrics, Studio, every appearance mode or motion.
+
+![Home, Library, Search and Explore on iPhone 17 Pro Simulator](Simulator.jpg)
+
 ## Remaining hardware and service checks
 
 | Area | Required observation | Status |
