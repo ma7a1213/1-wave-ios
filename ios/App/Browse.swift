@@ -1,7 +1,9 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct Home: View {
     @EnvironmentObject var p: Player
+    @AppStorage("font") var font = "Figtree"
     @State private var records: [Record] = []
     @State private var issue: String?
     @State private var importing = false
@@ -28,7 +30,7 @@ struct Home: View {
                     NavigationLink { Numbers() } label: { Image(systemName:"chart.bar.fill").frame(width:44,height:44) }.accessibilityLabel("Statistics")
                     NavigationLink { SettingsView() } label: { Image(systemName:"gearshape").frame(width:44,height:44).background(.thinMaterial,in:Circle()) }.accessibilityLabel("Settings")
                 }.foregroundStyle(.primary)
-                Text(greeting + "  🙂").font(.largeTitle.weight(.heavy)).minimumScaleFactor(0.72).lineLimit(1)
+                Text(greeting + "  🙂").font(.custom(font,size:32,relativeTo:.largeTitle).weight(.heavy)).minimumScaleFactor(0.72).lineLimit(1)
                 if let song = p.library.current {
                     VStack {
                         HStack {
@@ -203,7 +205,7 @@ struct Album: View {
 struct Discover: View {
     @EnvironmentObject var p: Player
     @State var scope = "Library"
-    @State private var query = ""
+    @State var query = ""
     @State private var songs: [Song] = []
     @State private var albums: [Record] = []
     @State private var busy = false

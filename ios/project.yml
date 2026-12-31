@@ -17,6 +17,26 @@ targets:
     platform: iOS
     sources:
       - App
+      - path: ../shared/res/font
+        buildPhase: resources
+      - path: ../licences/DMSans-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Figtree-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Inter-OFL.txt
+        buildPhase: resources
+      - path: ../licences/JetBrainsMono-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Literata-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Manrope-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Outfit-OFL.txt
+        buildPhase: resources
+      - path: ../licences/PlusJakartaSans-OFL.txt
+        buildPhase: resources
+      - path: ../licences/Poppins-OFL.txt
+        buildPhase: resources
       - path: ../LICENSE
         buildPhase: resources
     settings:

@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   core:
     runs-on: ubuntu-latest
@@ -59,7 +59,15 @@ jobs:
         working-directory: ios
         run: |
           phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in reversed(list(json.load(sys.stdin)["devices"].values())) for d in group if d["name"].startswith("iPhone")))')
-          xcodebuild test -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath Derived
+          xcodebuild test -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath Derived -resultBundlePath Tests.xcresult
+      - name: Export simulator screenshots
+        if: always() && hashFiles('ios/Tests.xcresult/Info.plist') != ''
+        run: xcrun xcresulttool export attachments --path ios/Tests.xcresult --output-path screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Simulator
+          path: screenshots/*.png
   release:
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: [core, build]

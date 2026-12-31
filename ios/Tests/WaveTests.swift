@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 @testable import OneWave
 
 final class WaveTests: XCTestCase {
@@ -28,6 +29,47 @@ final class WaveTests: XCTestCase {
         XCTAssertTrue(url.absoluteString.contains("a%2Bb"))
         XCTAssertNil(secure("http://example.com"))
         XCTAssertNil(secure("https://a:b@example.com"))
+    }
+
+    @MainActor
+    func testOfflineTransport() async throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".wav")
+        defer { try? FileManager.default.removeItem(at:tmp) }
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate:44100,channels:2))
+        do {
+            let file = try AVAudioFile(forWriting:tmp,settings:format.settings)
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat:format,frameCapacity:132300))
+            buffer.frameLength = buffer.frameCapacity
+            for channel in 0..<2 {
+                buffer.floatChannelData?[channel].initialize(repeating:0,count:Int(buffer.frameLength))
+            }
+            try file.write(from:buffer)
+        }
+        try FileManager.default.createDirectory(at:Library.root,withIntermediateDirectories:true)
+        let (song,file) = try await Files.importSong(tmp)
+        defer { try? FileManager.default.removeItem(at:Library.root.appendingPathComponent(file)) }
+        let player = Player()
+        player.library.files[song.id] = file
+        player.favorite(song)
+        XCTAssertEqual(player.library.favorites,[song.id])
+        player.play([song,song])
+        defer { player.stop() }
+        try await Task.sleep(nanoseconds:900_000_000)
+        XCTAssertNil(player.error)
+        XCTAssertTrue(player.playing)
+        XCTAssertGreaterThan(player.duration,2)
+        player.pause()
+        XCTAssertFalse(player.playing)
+        player.seek(1)
+        XCTAssertEqual(player.library.position,1)
+        player.library.eq[2] = 2
+        player.applySound()
+        player.run()
+        player.advance()
+        XCTAssertEqual(player.library.index,1)
+        XCTAssertNil(player.error)
+        player.previous()
+        XCTAssertEqual(player.library.index,0)
     }
 
     func testRadioCache() {

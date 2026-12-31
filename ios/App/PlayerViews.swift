@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AVKit
 import MediaPlayer
 import Translation
@@ -84,6 +85,7 @@ struct NowPlaying: View {
     @EnvironmentObject var p: Player
     @Environment(\.dismiss) var dismiss
     @Environment(\.accessibilityReduceMotion) var reduce
+    @AppStorage("stage") var stage = "Cover"
     @AppStorage("living") var living = true
     @State private var tab = "Player"
     @State private var studio = false
@@ -109,7 +111,8 @@ struct NowPlaying: View {
                             if tab == "Player" {
                                 ScrollView(showsIndicators:false) {
                                     VStack(spacing:20) {
-                                        Art(song:song,size:min(geometry.size.width*0.84,max(165,geometry.size.height*0.44)))
+                                        StageArt(song:song,size:min(geometry.size.width*0.84,max(165,geometry.size.height*0.44)),
+                                                 stage:stage,animate:living && !reduce && p.playing)
                                             .id(song.id).transition(.opacity)
                                             .scaleEffect(p.playing || reduce || !living ? 1 : 0.91)
                                             .animation(.spring(response:0.52,dampingFraction:0.78),value:p.playing)
@@ -209,7 +212,35 @@ struct UpNext: View {
     }
 }
 
+struct StageArt: View {
+    let song: Song
+    let size: CGFloat
+    let stage: String
+    let animate: Bool
+    var body: some View {
+        if stage == "Cover" { Art(song:song,size:size) }
+        else {
+            TimelineView(.animation(minimumInterval:1.0/30,paused:!animate)) { time in
+                let angle = Angle.degrees(time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy:18) * 20)
+                ZStack {
+                    Circle().fill(.black)
+                    ForEach(1...12,id:\.self) { i in
+                        Circle().stroke(.white.opacity(0.12),lineWidth:0.7).padding(CGFloat(i)*size/58)
+                    }
+                    Art(song:song,size:size*(stage == "Vinyl" ? 0.56 : 0.85)).clipShape(Circle())
+                        .rotationEffect(stage == "Vinyl" ? angle : .zero)
+                    if stage == "Vinyl" { Circle().fill(.black).frame(width:16,height:16) }
+                    else {
+                        Circle().fill(.pink).frame(width:14,height:14).offset(y:-size*0.47).rotationEffect(angle)
+                    }
+                }.frame(width:size,height:size)
+            }
+        }
+    }
+}
+
 struct LyricsView: View {
+    @AppStorage("awake") var awake = false
     @EnvironmentObject var p: Player
     let song: Song
     @State private var importing = false
@@ -257,6 +288,8 @@ struct LyricsView: View {
                 }
             }
         }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = awake }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .task(id:text) { verses = Music().lyrics(text:text) }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.data],allowsMultipleSelection:false) { result in
             Task { await p.receive(result,lyricsFor:song.id) }

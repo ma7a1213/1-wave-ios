@@ -195,7 +195,7 @@ enum Directory {
     static func commons(_ query: String) async throws -> [Song] {
         let url = try endpoint("https://commons.wikimedia.org/w/api.php", [
             "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40",
-            "gsrsearch":"filetype:audio " + (query.isEmpty ? "classical" : query) + " (filemime:audio/mpeg OR filemime:audio/flac OR filemime:audio/wav)",
+            "gsrsearch":"filemime:flac " + (query.isEmpty ? "classical" : query),
             "prop":"imageinfo", "iiprop":"url|extmetadata"])
         let pages = try await Network.json(url).object("query").object("pages")
         return pages.values.compactMap { item in

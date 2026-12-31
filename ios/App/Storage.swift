@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import SwiftUI
 import CryptoKit
 
@@ -46,7 +47,10 @@ extension Player {
     func favorite(_ song: Song) {
         library.remember([song])
         if library.favorites.contains(song.id) { library.favorites.removeAll { $0 == song.id } }
-        else { library.favorites.insert(song.id, at:0) }
+        else {
+            library.favorites.insert(song.id, at:0)
+            if UserDefaults.standard.bool(forKey:"keepLiked") { download(song) }
+        }
         UIImpactFeedbackGenerator(style:.light).impactOccurred()
         save()
     }
@@ -131,7 +135,9 @@ extension Player {
             progress[id] = 0
             let name = UUID().uuidString + "." + ext
             let target = Library.root.appendingPathComponent(name)
-            let task = Network.session.downloadTask(with:address) { [weak self] file, response, failure in
+            var request = URLRequest(url:address)
+            request.allowsCellularAccess = !(UserDefaults.standard.object(forKey:"wifiOnly") as? Bool ?? true)
+            let task = Network.session.downloadTask(with:request) { [weak self] file, response, failure in
                 let moved: Bool
                 if let file, let response = response as? HTTPURLResponse, response.statusCode == 200,
                    response.url?.scheme == "https", failure == nil {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WaveCore
 
 struct CollectionView: View {
@@ -221,8 +222,13 @@ struct ServerView: View {
 }
 
 struct SettingsView: View {
+    @AppStorage("font") var font = "Figtree"
     @AppStorage("theme") var theme = "System"
     @AppStorage("accent") var accent = "Wave"
+    @AppStorage("stage") var stage = "Cover"
+    @AppStorage("awake") var awake = false
+    @AppStorage("keepLiked") var keepLiked = false
+    @AppStorage("wifiOnly") var wifiOnly = true
     @AppStorage("living") var living = true
     @AppStorage("lyricsSize") var size = 23.0
     @AppStorage("offset") var offset = 0.0
@@ -230,18 +236,27 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Appearance") {
-                Picker("Theme",selection:$theme) { ForEach(["System","Light","Dark","Cream","Mist"],id:\.self) { Text($0) } }
+                Picker("Theme",selection:$theme) { ForEach(["System","Light","Dark","Black","Cream","Mist"],id:\.self) { Text($0) } }
+                Picker("Font",selection:$font) {
+                    ForEach(waveFonts,id:\.self) { Text($0) }
+                }
                 Picker("Accent colour",selection:$accent) {
                     ForEach(palette.keys.sorted(),id:\.self) { Text($0).foregroundColor(Color(hex:palette[$0] ?? 0)) }
+                }
+                Picker("Player",selection:$stage) {
+                    ForEach(["Cover","Vinyl","Orbit"],id:\.self) { Text($0) }
                 }
                 Toggle("Animate artwork",isOn:$living)
             }
             Section("Lyrics") {
                 Stepper("Size \(Int(size))",value:$size,in:14...40)
                 Stepper("Timing \(offset, specifier:"%.1f") s",value:$offset,in:-10...10,step:0.1)
+                Toggle("Keep screen on while reading",isOn:$awake)
                 Toggle("Latin letters",isOn:$latin)
             }
             Section("Music") {
+                Toggle("Download only on Wi-Fi",isOn:$wifiOnly)
+                Toggle("Download liked songs when permitted",isOn:$keepLiked)
                 NavigationLink("Studio and sleep timer") { Studio() }
                 NavigationLink("Your music server") { ServerView() }
                 NavigationLink("Downloads") { Downloads() }

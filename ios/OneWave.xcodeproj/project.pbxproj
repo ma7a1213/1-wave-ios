@@ -1,0 +1,551 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1A019BA25F136364004BC1BF /* Browse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91ADBD0609CAAF6E01801AFB /* Browse.swift */; };
+		306A5D988D7144E647EFC490 /* Stations.tsv in Resources */ = {isa = PBXBuildFile; fileRef = E13E8FABD49EBB0A71756655 /* Stations.tsv */; };
+		3E4B29B610E8E70C1A305F59 /* Storage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F12B4CC283055D06B906CD10 /* Storage.swift */; };
+		53739E8D1B3C4AB00A3296D0 /* OneWave.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A3B7BB3CC31C6CC416C9386 /* OneWave.swift */; };
+		75C7BD3282A9AF29B0077852 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = FFDBBB3FF836B1A1E45DF1CA /* LICENSE */; };
+		9CD646283DA50954D2E24927 /* Network.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EC3D95D0A8940B7E800EB8 /* Network.swift */; };
+		9F73B7DA843C6A59AE85DBE8 /* WaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B74DED5D36E35C3F7B19501 /* WaveTests.swift */; };
+		C69144DDBE07EC3D4299D996 /* Audio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B2DDE21BCF4EEDA56D6527 /* Audio.swift */; };
+		C898B8DC18DAF61DE6B595F9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E15C8021EFE69B789563D57C /* Assets.xcassets */; };
+		D026D0F5665B782AF0216175 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8394AC11A17F2C29F9139F85 /* Library.swift */; };
+		EEE3F4AFF94819079F8CF929 /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8095787685A06ADDDE53AFA8 /* LibraryViews.swift */; };
+		FDF88E863F8B0E2942B3D9D3 /* Launch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E10B7AEB9CAFDB47A27AA22 /* Launch.swift */; };
+		FFC2C440DF6D8FEAA30CA6DE /* PlayerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF3C98BBA8449FA0D8BCF0E /* PlayerViews.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0C995B68C3D96A2A9A8DDB28 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0C5A61B20A45B173E15798 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0FC2B52693105B4C75EE27DA;
+			remoteInfo = OneWave;
+		};
+		5D763200EBEF9422FB633B81 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0C5A61B20A45B173E15798 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0FC2B52693105B4C75EE27DA;
+			remoteInfo = OneWave;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		23B2DDE21BCF4EEDA56D6527 /* Audio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Audio.swift; sourceTree = "<group>"; };
+		3B74DED5D36E35C3F7B19501 /* WaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveTests.swift; sourceTree = "<group>"; };
+		3E10B7AEB9CAFDB47A27AA22 /* Launch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Launch.swift; sourceTree = "<group>"; };
+		3EAE453423D1D525D2CF25DA /* OneWave.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OneWave.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A3B7BB3CC31C6CC416C9386 /* OneWave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneWave.swift; sourceTree = "<group>"; };
+		7A4D33D5477EC12AED581D17 /* WaveTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaveTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8095787685A06ADDDE53AFA8 /* LibraryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryViews.swift; sourceTree = "<group>"; };
+		8394AC11A17F2C29F9139F85 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		91ADBD0609CAAF6E01801AFB /* Browse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Browse.swift; sourceTree = "<group>"; };
+		98EC3D95D0A8940B7E800EB8 /* Network.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Network.swift; sourceTree = "<group>"; };
+		B1CFE2A9D4CD5F6C4BC90C09 /* WaveUI.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaveUI.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DCF3C98BBA8449FA0D8BCF0E /* PlayerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerViews.swift; sourceTree = "<group>"; };
+		E13E8FABD49EBB0A71756655 /* Stations.tsv */ = {isa = PBXFileReference; path = Stations.tsv; sourceTree = "<group>"; };
+		E15C8021EFE69B789563D57C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F12B4CC283055D06B906CD10 /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
+		FFDBBB3FF836B1A1E45DF1CA /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0D56BFA0DD5A6AAB4279BA0A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3EAE453423D1D525D2CF25DA /* OneWave.app */,
+				7A4D33D5477EC12AED581D17 /* WaveTests.xctest */,
+				B1CFE2A9D4CD5F6C4BC90C09 /* WaveUI.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		2B0BC460460A803BD85B8CAA /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				3E10B7AEB9CAFDB47A27AA22 /* Launch.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		5B4F659DC404D063A1CE2608 /* 1-wave-ios */ = {
+			isa = PBXGroup;
+			children = (
+				FFDBBB3FF836B1A1E45DF1CA /* LICENSE */,
+			);
+			name = "1-wave-ios";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		A6E7A5995B46DAE13E775DFC = {
+			isa = PBXGroup;
+			children = (
+				5B4F659DC404D063A1CE2608 /* 1-wave-ios */,
+				CDB0377F0E87CB195638352D /* App */,
+				BBE46257E0E0ED054251EB28 /* Tests */,
+				2B0BC460460A803BD85B8CAA /* UITests */,
+				0D56BFA0DD5A6AAB4279BA0A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BBE46257E0E0ED054251EB28 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				3B74DED5D36E35C3F7B19501 /* WaveTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		CDB0377F0E87CB195638352D /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E15C8021EFE69B789563D57C /* Assets.xcassets */,
+				23B2DDE21BCF4EEDA56D6527 /* Audio.swift */,
+				91ADBD0609CAAF6E01801AFB /* Browse.swift */,
+				8394AC11A17F2C29F9139F85 /* Library.swift */,
+				8095787685A06ADDDE53AFA8 /* LibraryViews.swift */,
+				98EC3D95D0A8940B7E800EB8 /* Network.swift */,
+				4A3B7BB3CC31C6CC416C9386 /* OneWave.swift */,
+				DCF3C98BBA8449FA0D8BCF0E /* PlayerViews.swift */,
+				E13E8FABD49EBB0A71756655 /* Stations.tsv */,
+				F12B4CC283055D06B906CD10 /* Storage.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0FC2B52693105B4C75EE27DA /* OneWave */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 360F55AC037BF1E63CA43672 /* Build configuration list for PBXNativeTarget "OneWave" */;
+			buildPhases = (
+				1C33E6517AA725DBE5F35EC0 /* Sources */,
+				B94346A7290CF83C7E27A434 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OneWave;
+			packageProductDependencies = (
+			);
+			productName = OneWave;
+			productReference = 3EAE453423D1D525D2CF25DA /* OneWave.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CCEAFD9BC753862BC0BD1A6A /* WaveTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C77079A99966E0128F96F0B0 /* Build configuration list for PBXNativeTarget "WaveTests" */;
+			buildPhases = (
+				CCE438E236E4B0B1E9E4DE02 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				73C0FB0C37074DA991FADAE7 /* PBXTargetDependency */,
+			);
+			name = WaveTests;
+			packageProductDependencies = (
+			);
+			productName = WaveTests;
+			productReference = 7A4D33D5477EC12AED581D17 /* WaveTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		DAFF64B317104DCC37238C11 /* WaveUI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F661B36C69499503379BBBAE /* Build configuration list for PBXNativeTarget "WaveUI" */;
+			buildPhases = (
+				52611F138034E9248175A3CB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				64FCB64D5CE0E94B781DBEC7 /* PBXTargetDependency */,
+			);
+			name = WaveUI;
+			packageProductDependencies = (
+			);
+			productName = WaveUI;
+			productReference = B1CFE2A9D4CD5F6C4BC90C09 /* WaveUI.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7A0C5A61B20A45B173E15798 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					DAFF64B317104DCC37238C11 = {
+						TestTargetID = 0FC2B52693105B4C75EE27DA;
+					};
+				};
+			};
+			buildConfigurationList = C0D32E48BF2951980EBD85AA /* Build configuration list for PBXProject "OneWave" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A6E7A5995B46DAE13E775DFC;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0D56BFA0DD5A6AAB4279BA0A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0FC2B52693105B4C75EE27DA /* OneWave */,
+				CCEAFD9BC753862BC0BD1A6A /* WaveTests */,
+				DAFF64B317104DCC37238C11 /* WaveUI */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B94346A7290CF83C7E27A434 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C898B8DC18DAF61DE6B595F9 /* Assets.xcassets in Resources */,
+				75C7BD3282A9AF29B0077852 /* LICENSE in Resources */,
+				306A5D988D7144E647EFC490 /* Stations.tsv in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1C33E6517AA725DBE5F35EC0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C69144DDBE07EC3D4299D996 /* Audio.swift in Sources */,
+				1A019BA25F136364004BC1BF /* Browse.swift in Sources */,
+				D026D0F5665B782AF0216175 /* Library.swift in Sources */,
+				EEE3F4AFF94819079F8CF929 /* LibraryViews.swift in Sources */,
+				9CD646283DA50954D2E24927 /* Network.swift in Sources */,
+				53739E8D1B3C4AB00A3296D0 /* OneWave.swift in Sources */,
+				FFC2C440DF6D8FEAA30CA6DE /* PlayerViews.swift in Sources */,
+				3E4B29B610E8E70C1A305F59 /* Storage.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		52611F138034E9248175A3CB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FDF88E863F8B0E2942B3D9D3 /* Launch.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCE438E236E4B0B1E9E4DE02 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9F73B7DA843C6A59AE85DBE8 /* WaveTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		64FCB64D5CE0E94B781DBEC7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0FC2B52693105B4C75EE27DA /* OneWave */;
+			targetProxy = 0C995B68C3D96A2A9A8DDB28 /* PBXContainerItemProxy */;
+		};
+		73C0FB0C37074DA991FADAE7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0FC2B52693105B4C75EE27DA /* OneWave */;
+			targetProxy = 5D763200EBEF9422FB633B81 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2A37EF8AA54B38044538FD61 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "$(inherited) -framework WaveCore -lsqlite3";
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ios;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3B1847577055E506FCCBCE28 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OneWave.app/OneWave";
+			};
+			name = Release;
+		};
+		54B93084BEDB0901DE1857A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OneWave.app/OneWave";
+			};
+			name = Debug;
+		};
+		5D661D87FBB0B12E88CF86E5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/core/build/bin/iosArm64/releaseFramework";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/core/build/bin/iosSimulatorArm64/debugFramework";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		818BE498749974344B7BD2B5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "$(inherited) -framework WaveCore -lsqlite3";
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ios;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		9B00FC7A87075DBC0267FA21 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ui;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = OneWave;
+			};
+			name = Release;
+		};
+		BD46CE3B6E92F30CD11DDE86 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ui;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = OneWave;
+			};
+			name = Debug;
+		};
+		D4DF6A292F16D92E1EEBC204 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]" = "$(inherited) $(SRCROOT)/core/build/bin/iosArm64/releaseFramework";
+				"FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(inherited) $(SRCROOT)/core/build/bin/iosSimulatorArm64/debugFramework";
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		360F55AC037BF1E63CA43672 /* Build configuration list for PBXNativeTarget "OneWave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A37EF8AA54B38044538FD61 /* Debug */,
+				818BE498749974344B7BD2B5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C0D32E48BF2951980EBD85AA /* Build configuration list for PBXProject "OneWave" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D4DF6A292F16D92E1EEBC204 /* Debug */,
+				5D661D87FBB0B12E88CF86E5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C77079A99966E0128F96F0B0 /* Build configuration list for PBXNativeTarget "WaveTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				54B93084BEDB0901DE1857A6 /* Debug */,
+				3B1847577055E506FCCBCE28 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F661B36C69499503379BBBAE /* Build configuration list for PBXNativeTarget "WaveUI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BD46CE3B6E92F30CD11DDE86 /* Debug */,
+				9B00FC7A87075DBC0267FA21 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7A0C5A61B20A45B173E15798 /* Project object */;
+}

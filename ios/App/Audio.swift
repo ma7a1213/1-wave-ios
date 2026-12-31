@@ -167,15 +167,19 @@ final class Player: NSObject, ObservableObject {
         attempts = 0
         library.position = 0
         duration = Double(song.seconds)
+        refreshArtwork(song)
+        load(overlap:overlap)
+        save()
+    }
+
+    private func refreshArtwork(_ song: Song) {
         artwork = nil
         coverTask?.cancel()
         coverTask = Task {
-            guard let image = await Covers.image(song, account: account), !Task.isCancelled else { return }
+            guard let image = await Covers.image(song, account:account), !Task.isCancelled else { return }
             artwork = MPMediaItemArtwork(boundsSize:image.size) { _ in image }
             nowPlaying()
         }
-        load(overlap:overlap)
-        save()
     }
 
     private func clear() {
@@ -311,8 +315,7 @@ final class Player: NSObject, ObservableObject {
                 abEnd = nil
                 attempts = 0
                 counted = false
-                artwork = nil
-                coverTask?.cancel()
+                if let active { refreshArtwork(active) }
                 observe(item, ticket:generation)
                 preload()
                 run()
@@ -340,7 +343,11 @@ final class Player: NSObject, ObservableObject {
     }
 
     func applySound() {
-        if let deck { deck.configure(library) }
+        if let deck {
+            if library.eq.allSatisfy({ $0 == 0 }) && library.fade == 0 && library.reverb == 0 && library.pitch == 0 {
+                load(autoplay:playing)
+            } else { deck.configure(library) }
+        }
         else if let active, local(active) != nil, stream.currentItem != nil { load(autoplay:playing) }
         if playing && stream.currentItem != nil { stream.rate = active?.source == .radio ? 1 : library.rate }
         save()
@@ -352,12 +359,18 @@ final class Player: NSObject, ObservableObject {
 
     func run() {
         guard active != nil else { return }
-        if stream.currentItem == nil && deck == nil { attempts = 0; load(); return }
+        if stream.currentItem == nil && deck == nil {
+            if let active { refreshArtwork(active) }
+            attempts = 0
+            load()
+            return
+        }
         do {
             try activate()
             if let deck {
                 if !deck.engine.isRunning { try deck.engine.start() }
                 deck.node.play()
+                try tail?.engine.start()
                 tail?.node.play()
             } else { stream.playImmediately(atRate: active?.source == .radio ? 1 : library.rate) }
             playing = true
@@ -378,6 +391,8 @@ final class Player: NSObject, ObservableObject {
         tail?.node.pause()
         timer?.invalidate()
         playing = false
+        deck?.engine.pause()
+        tail?.engine.pause()
         buffering = false
         nowPlaying()
         save()

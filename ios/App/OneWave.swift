@@ -8,25 +8,29 @@ struct OneWaveApp: App {
     @Environment(\.scenePhase) private var scene
     @AppStorage("theme") var theme = "System"
     @AppStorage("accent") var accent = "Wave"
+    @AppStorage("font") var font = "Figtree"
+    @State private var selected = "Home"
+    @Namespace private var motion
     @State private var full = false
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if player.ready {
-                    TabView {
-                        page("Home", "house.fill") { Home() }
-                        page("Search", "magnifyingglass") { Discover() }
-                        page("Library", "square.stack.fill") { CollectionView() }
-                        page("Radio", "radio.fill") { Stations() }
-                        page("Settings", "gearshape.fill") { SettingsView() }
+                    TabView(selection:$selected) {
+                        page("Home") { Home() }
+                        page("Explore") { Explore() }
+                        page("Library") { CollectionView() }
+                        page("Search") { Discover() }
                     }
+                    .safeAreaInset(edge:.bottom) { dock }
                     .fullScreenCover(isPresented:$full) { NowPlaying() }
                 } else { ProgressView("Opening 1-Wave") }
             }
             .environmentObject(player)
+            .font(font == "Device font" ? .body : .custom(font,size:17,relativeTo:.body))
             .tint(Color(hex:palette[accent] ?? 0xD12A82))
-            .preferredColorScheme(theme == "System" ? nil : theme == "Dark" ? .dark : .light)
+            .preferredColorScheme(theme == "System" ? nil : ["Dark","Black"].contains(theme) ? .dark : .light)
             .task { await player.start() }
             .onChange(of:scene) { if $0 != .active { player.save() } }
             .alert("1-Wave", isPresented:Binding(get:{ player.error != nil && !full },set:{ if !$0 { player.error = nil } })) {
@@ -35,27 +39,69 @@ struct OneWaveApp: App {
         }
     }
 
-    func page<Content:View>(_ name: String, _ symbol: String, @ViewBuilder content: () -> Content) -> some View {
+    func page<Content:View>(_ name: String, @ViewBuilder content: () -> Content) -> some View {
         NavigationStack {
-            content().navigationTitle(name)
-                .safeAreaInset(edge:.bottom) {
-                    if let song = player.library.current {
+            content().navigationTitle(name).toolbar(.hidden,for:.tabBar)
+        }.tag(name)
+    }
+
+    private var dock: some View {
+        VStack(spacing:8) {
+            if let song = player.library.current {
+                HStack(spacing:4) {
+                    Button { full = true } label: {
                         HStack {
-                            Button { full = true } label: {
-                                HStack {
-                                    Art(song:song, size:44)
-                                    Caption(song:song)
-                                }.contentShape(Rectangle())
-                            }.buttonStyle(.plain)
-                            PlayButton()
-                            Button { player.advance() } label: { Image(systemName:"forward.fill").frame(width:44,height:44) }
-                                .accessibilityLabel("Next track")
-                        }
-                        .padding(9).background(.ultraThinMaterial, in:RoundedRectangle(cornerRadius:21))
-                        .shadow(color:.black.opacity(0.12), radius:12, y:4).padding(.horizontal,12).padding(.bottom,6)
-                    }
+                            Art(song:song,size:42).clipShape(Circle())
+                                .overlay { Circle().trim(from:0,to:min(1,player.library.position/max(1,player.duration))).stroke(.pink,lineWidth:2) }
+                            Caption(song:song)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                    Heart(song:song)
+                    PlayButton()
+                    Button { player.advance() } label: { Image(systemName:"forward.end.fill").frame(width:40,height:44) }
+                        .accessibilityLabel("Next track")
+                }.padding(6).background(.ultraThinMaterial,in:Capsule())
+            }
+            HStack(spacing:0) {
+                ForEach(["Home","Explore","Library","Search"],id:\.self) { name in
+                    Button {
+                        withAnimation(.spring(response:0.38,dampingFraction:0.82)) { selected = name }
+                    } label: {
+                        ZStack {
+                            if selected == name {
+                                Capsule().fill(.regularMaterial).matchedGeometryEffect(id:"highlight",in:motion)
+                                    .shadow(color:.black.opacity(0.14),radius:4,y:2)
+                            }
+                            if name == "Search" { Image(systemName:"magnifyingglass").font(.title2) }
+                            else { Image(name + "Lit") }
+                        }.frame(maxWidth:.infinity).frame(height:46).contentShape(Rectangle())
+                    }.accessibilityLabel(name).accessibilityIdentifier("dock-" + name)
+                        .accessibilityAddTraits(selected == name ? .isSelected : [])
                 }
-        }.tabItem { Label(name,systemImage:symbol) }
+            }.padding(3).background(.ultraThinMaterial,in:Capsule())
+        }.foregroundStyle(.primary).buttonStyle(.plain)
+            .shadow(color:.black.opacity(0.12),radius:8,y:3).padding(.horizontal,12).padding(.bottom,4)
+    }
+}
+
+let waveFonts = ["Figtree","Plus Jakarta Sans","Manrope","DM Sans","Outfit","Poppins","Inter","Literata","JetBrains Mono","Device font"]
+
+struct Explore: View {
+    var body: some View {
+        List {
+            Section("Listen") {
+                NavigationLink { Stations() } label: { Label("Radio",systemImage:"radio.fill") }
+                NavigationLink { Discover(scope:"Albums") } label: { Label("Free albums",systemImage:"opticaldisc") }
+                NavigationLink { Discover(scope:"Concerts") } label: { Label("Live concerts",systemImage:"music.mic") }
+                NavigationLink { Discover(scope:"Commons") } label: { Label("Classical recordings",systemImage:"music.quarternote.3") }
+                NavigationLink { Discover(scope:"Server") } label: { Label("Your music server",systemImage:"externaldrive") }
+            }
+            Section("Moods and genres") {
+                ForEach(["Ambient","Electronic","Jazz","Classical","Rock","Acoustic","Piano"],id:\.self) { genre in
+                    NavigationLink(genre) { Discover(scope:"Albums",query:genre).navigationTitle(genre) }
+                }
+            }
+        }.scrollContentBackground(.hidden).background(Ground())
     }
 }
 
@@ -73,6 +119,7 @@ struct Ground: View {
     var body: some View {
         ZStack {
             switch theme {
+            case "Black": Color.black
             case "Cream": Color(hex:0xF4ECDC)
             case "Mist": Color(hex:0xE4ECF7)
             default: Color(uiColor:.systemGroupedBackground)
