@@ -145,6 +145,28 @@ enum YouTube {
         let page: URL
     }
 
+    // Match the original share hosts. Send only the identifier to the official player.
+    static func sharedMedia(_ text: String) -> Result? {
+        guard let url = secure(text), let host = url.host?.lowercased(), (url.port ?? 443) == 443,
+              ["youtu.be","youtube.com","www.youtube.com","m.youtube.com","music.youtube.com"].contains(host),
+              let components = URLComponents(url:url,resolvingAgainstBaseURL:false) else { return nil }
+        let parts = url.path.split(separator:"/")
+        let fields = components.queryItems ?? []
+        var video = fields.first { $0.name == "v" }?.value
+        if host == "youtu.be" { video = parts.first.map(String.init) }
+        else if parts.count > 1 && ["shorts","embed","live"].contains(String(parts[0])) { video = String(parts[1]) }
+        if let id = video, id.range(of:"^[A-Za-z0-9_-]{11}$",options:.regularExpression) != nil,
+           let link = secure("https://music.youtube.com/watch?v=" + id) {
+            return Result(id:id,title:"YouTube video",author:"YouTube",image:nil,page:link)
+        }
+        if let id = fields.first(where:{ $0.name == "list" })?.value,
+           id.range(of:"^[A-Za-z0-9_-]{1,200}$",options:.regularExpression) != nil,
+           let link = secure("https://music.youtube.com/playlist?list=" + id) {
+            return Result(id:id,title:"YouTube playlist",author:"YouTube",image:nil,page:link)
+        }
+        return nil
+    }
+
     static func search(_ text: String, type: String, token: String?, key: String) async throws -> ([Result],String?) {
         let charts = text.isEmpty
         var params = ["part":"snippet","maxResults":"25","regionCode":Locale.current.region?.identifier ?? "US"]

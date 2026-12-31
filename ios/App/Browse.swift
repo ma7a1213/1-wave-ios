@@ -298,7 +298,9 @@ struct Discover: View {
     }
 
     @ViewBuilder private var online: some View {
-        if let path = Catalog.selection(selection), scope == "All" {
+        if scope == "All" && YouTube.sharedMedia(selection) != nil {
+            YouTubeResults(query:selection)
+        } else if let path = Catalog.selection(selection), scope == "All" {
             Section("Deezer") { CatalogResults(path:path,refresh:version) }
         } else if scope == "All" && !selection.isEmpty {
             Section("Deezer") { CatalogResults(path:"search",query:selection,refresh:version) }

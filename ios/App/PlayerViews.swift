@@ -279,7 +279,7 @@ struct LyricsView: View {
                     Button("From server") {
                         Task {
                             do {
-                                p.library.lyrics[song.id] = try await account.lyrics(id)
+                                p.library.lyrics[song.id] = try await account.lyrics(id,for:song)
                                 p.save()
                             } catch { p.error = error.localizedDescription }
                         }

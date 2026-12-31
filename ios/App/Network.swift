@@ -31,7 +31,7 @@ func endpoint(_ base: String, _ query: [String: String]) throws -> URL {
 enum Network {
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpAdditionalHeaders = ["User-Agent": "1-Wave-iOS/1.0 (https://github.com/ma7a1213/1-wave-ios)"]
+        configuration.httpAdditionalHeaders = ["User-Agent": "1-Wave-iOS/1.1 (https://github.com/ma7a1213/1-wave-ios)"]
         configuration.timeoutIntervalForRequest = 20
         configuration.httpShouldSetCookies = false
         return URLSession(configuration: configuration)
@@ -152,7 +152,16 @@ struct Account: Codable {
         return try await tracks(ask("getAlbum",params).object("album").rows("song"))
     }
 
-    func lyrics(_ id: String) async throws -> String {
+    func lyrics(_ id: String, for song: Song) async throws -> String {
+        if let text = try? await structuredLyrics(id), !text.isEmpty { return text }
+        try Task.checkCancellation()
+        let result = try await ask("getLyrics",["artist":song.artist,"title":song.title])
+        let value = result.object("lyrics").text("value")
+        guard !value.isEmpty else { throw Failure("No server lyrics found.") }
+        return value
+    }
+
+    private func structuredLyrics(_ id: String) async throws -> String {
         let result = try await ask("getLyricsBySongId", ["id":id])
         guard let version = result.object("lyricsList").rows("structuredLyrics").first else { throw Failure("No server lyrics found.") }
         let offset = Int(version.text("offset")) ?? 0
@@ -255,22 +264,30 @@ enum Directory {
     }()
 
     static func commons(_ query: String, offset: Int = 0) async throws -> [Song] {
+        let words = query.split { !$0.isLetter && !$0.isNumber }.joined(separator:" ")
         let url = try endpoint("https://commons.wikimedia.org/w/api.php", [
+            "formatversion":"2", "iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|ObjectName",
             "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40","gsroffset":String(offset),"iiextmetadatalanguage":"en",
-            "gsrsearch":"filemime:flac " + (query.isEmpty ? "classical" : query),
-            "prop":"imageinfo", "iiprop":"url|extmetadata"])
+            "gsrsearch":"filemime:flac " + (words.isEmpty ? "classical" : words),
+            "prop":"imageinfo", "iiprop":"url|size|mime|extmetadata"])
         let response = try await Network.json(url)
         if response["error"] != nil { throw Failure("Wikimedia Commons search is busy. Please try again.") }
-        let pages = response.object("query").object("pages")
-        return pages.values.compactMap { $0 as? Object }.sorted { (Int($0.text("index")) ?? 0) < (Int($1.text("index")) ?? 0) }.compactMap { page in
-            guard let info = page.rows("imageinfo").first,
+        let pages = response.object("query").rows("pages")
+        return pages.sorted { (Int($0.text("index")) ?? 0) < (Int($1.text("index")) ?? 0) }.compactMap { page in
+            guard let info = page.rows("imageinfo").first, info.text("mime").contains("flac"),
                   let stream = secure(info.text("url")), stream.host == "upload.wikimedia.org" else { return nil }
             let meta = info.object("extmetadata")
             let author = meta.object("Artist").text("value").replacingOccurrences(of:"<[^>]+>", with:"", options:.regularExpression)
             let licence = meta.object("LicenseShortName").text("value")
-            guard !author.isEmpty, !licence.isEmpty else { return nil }
-            return Song(id:stream.absoluteString, title:String(page.text("title").dropFirst(5)), artist:author, source:.commons,
-                        remote:stream, quality:stream.pathExtension.uppercased(), licence:licence, page:secure(info.text("descriptionurl")),
+            let seconds = Int(info.text("duration").split(separator:".").first ?? "") ?? 0
+            guard !licence.isEmpty, !(1...44).contains(seconds) else { return nil }
+            let name = meta.object("ObjectName").text("value").replacingOccurrences(of:"<[^>]+>", with:"", options:.regularExpression)
+            let title = (name.isEmpty ? String(page.text("title").dropFirst(5)) : name)
+                .replacingOccurrences(of:"[.]flac$",with:"",options:[.regularExpression,.caseInsensitive])
+                .replacingOccurrences(of:"_",with:" ")
+            guard !title.isEmpty else { return nil }
+            return Song(id:stream.absoluteString, title:title, artist:author, source:.commons,
+                        remote:stream, quality:"FLAC", seconds:seconds, licence:licence, page:secure(info.text("descriptionurl")),
                         canSave:Music().licence(url:meta.object("LicenseUrl").text("value")) != nil || licence == "Public domain")
         }
     }

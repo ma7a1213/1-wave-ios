@@ -3,6 +3,15 @@ import XCTest
 @testable import OneWave
 
 final class LiveCatalogTests: XCTestCase {
+    func testProviderLinks() {
+        XCTAssertEqual(YouTube.sharedMedia("https://youtu.be/0123456789_?si=abc")?.id, "0123456789_")
+        XCTAssertEqual(YouTube.sharedMedia("https://music.youtube.com/playlist?list=PL-123")?.page.path,"/playlist")
+        XCTAssertNil(YouTube.sharedMedia("https://youtu.be.attacker.example/0123456789_"))
+        XCTAssertNil(YouTube.sharedMedia("https://youtube.com/watch?v=123"))
+        XCTAssertEqual(Catalog.selection("https://www.deezer.com/en/track/123?source=share"),"track/123")
+        XCTAssertNil(Catalog.selection("https://notdeezer.com/track/123"))
+    }
+
     func testSearchComparison() async throws {
         let url = try XCTUnwrap(Bundle(for:Self.self).url(forResource:"Queries",withExtension:"txt"))
         let queries = try String(contentsOf:url,encoding:.utf8).split(whereSeparator:\.isNewline)

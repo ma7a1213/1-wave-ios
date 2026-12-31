@@ -157,7 +157,7 @@ struct CatalogShelf: View {
 
 // Keep the official, visible player and all provider controls in the foreground.
 private struct YouTubePlayer: UIViewRepresentable {
-    let videoID: String
+    let media: YouTube.Result
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -165,7 +165,8 @@ private struct YouTubePlayer: UIViewRepresentable {
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         configuration.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame:.zero,configuration:configuration)
-        guard let address = secure("https://www.youtube-nocookie.com/embed/" + videoID + "?playsinline=1"),
+        let path = media.page.path == "/playlist" ? "videoseries?list=" + media.id + "&" : media.id + "?"
+        guard let address = secure("https://www.youtube-nocookie.com/embed/" + path + "playsinline=1"),
               let identifier = Bundle.main.bundleIdentifier else { return view }
         var request = URLRequest(url:address)
         request.setValue("https://" + identifier.lowercased() + "/",forHTTPHeaderField:"Referer")
@@ -193,11 +194,17 @@ struct YouTubeResults: View {
 
     var body: some View {
         Section("YouTube") {
-            if let url = try? endpoint("https://music.youtube.com/search",["q":query]) {
+            if let media = YouTube.sharedMedia(query) {
+                Button {
+                    if player.playing { player.pause() }
+                    selected = media
+                } label: { Label(media.title,systemImage:"play.rectangle") }
+                Link("Open in YouTube Music",destination:media.page)
+            } else if let url = try? endpoint("https://music.youtube.com/search",["q":query]) {
                 Link("Open YouTube Music search",destination:url)
             }
             NavigationLink("YouTube Data API settings") { YouTubeSettings() }
-            if !query.isEmpty {
+            if !query.isEmpty && YouTube.sharedMedia(query) == nil {
                 Picker("Type",selection:$kind) {
                     Text("Songs and videos").tag("video")
                     Text("Artists").tag("channel")
@@ -228,7 +235,7 @@ struct YouTubeResults: View {
         .sheet(item:$selected) { result in
             NavigationStack {
                 VStack(spacing:16) {
-                    YouTubePlayer(videoID:result.id).aspectRatio(16/9,contentMode:.fit)
+                    YouTubePlayer(media:result).aspectRatio(16/9,contentMode:.fit)
                     Text(result.title).font(.headline).multilineTextAlignment(.center)
                     Link("Open in YouTube Music",destination:result.page)
                     Spacer()
@@ -240,7 +247,7 @@ struct YouTubeResults: View {
         .task(id:[kind,token ?? "",query]) {
             if token == nil { items = []; next = nil }
             issue = nil
-            guard let key = YouTube.key() else { return }
+            guard YouTube.sharedMedia(query) == nil, let key = YouTube.key() else { busy = false; return }
             busy = true
             do {
                 let (found,cursor) = try await YouTube.search(query,type:kind,token:token,key:key)
