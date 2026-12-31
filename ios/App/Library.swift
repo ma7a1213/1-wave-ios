@@ -122,15 +122,21 @@ struct Transfer: Codable {
         })
     }
 
-    func match(in library: Library) throws -> Playlist {
+    private static func key(_ title: String, _ artist: String) -> String {
+        (title + "\u{0}" + artist).lowercased()
+    }
+
+    static func index(_ library: Library) -> [String:[Song]] {
+        Dictionary(grouping:library.tracks.values) { key($0.title,$0.artist) }
+    }
+
+    func match(in library: Library) throws -> Playlist { try match(using:Self.index(library)) }
+
+    func match(using index: [String:[Song]]) throws -> Playlist {
         guard format == "1-wave/1", (1...10000).contains(songs.count) else { throw Failure("Invalid 1-Wave playlist.") }
-        func key(_ title: String, _ artist: String) -> String {
-            (title + "\u{0}" + artist).lowercased()
-        }
-        let index = Dictionary(grouping: library.tracks.values) { key($0.title, $0.artist) }
         var result = Playlist(name: name)
         for entry in songs {
-            let matches = index[key(entry.title, entry.artist)] ?? []
+            let matches = index[Self.key(entry.title, entry.artist)] ?? []
             if matches.count == 1 { result.songs.append(matches[0].id) }
         }
         guard !result.songs.isEmpty else { throw Failure("Import the matching music into your library first.") }
@@ -230,6 +236,7 @@ enum Files {
 struct PlaylistDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     var data: Data
+    init(data: Data) { self.data = data }
     init(_ transfer: Transfer) throws { data = try JSONEncoder().encode(transfer) }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }

@@ -294,6 +294,11 @@ struct SettingsView: View {
     @AppStorage("font") var font = "Figtree"
     @AppStorage("theme") var theme = "System"
     @AppStorage("accent") var accent = "Wave"
+    @AppStorage("navigationGlass") var navigationGlass = true
+    @AppStorage("glass") var glass = true
+    @AppStorage("reactions") var reactions = true
+    @AppStorage("playerLyrics") var playerLyrics = false
+    @AppStorage("lockLyrics") var lockLyrics = false
     @AppStorage("stage") var stage = "Cover"
     @AppStorage("awake") var awake = false
     @AppStorage("keepLiked") var keepLiked = false
@@ -315,11 +320,16 @@ struct SettingsView: View {
                 Picker("Player",selection:$stage) {
                     ForEach(["Cover","Vinyl","Orbit"],id:\.self) { Text($0) }
                 }
+                Toggle("Frosted glass",isOn:$glass)
+                Toggle("Navigation glass",isOn:$navigationGlass)
+                Toggle("Animated reactions",isOn:$reactions)
                 Toggle("Animate artwork",isOn:$living)
             }
             Section("Lyrics") {
                 Stepper("Size \(Int(size))",value:$size,in:14...40)
                 Stepper("Timing \(offset, specifier:"%.1f") s",value:$offset,in:-10...10,step:0.1)
+                Toggle("Show lyrics in Player",isOn:$playerLyrics)
+                Toggle("Show lyrics in media controls",isOn:$lockLyrics)
                 Toggle("Keep screen on while reading",isOn:$awake)
                 Toggle("Latin letters",isOn:$latin)
             }
@@ -335,6 +345,7 @@ struct SettingsView: View {
                     try? FileManager.default.removeItem(at:Covers.folder)
                 }
             }
+            NavigationLink("Backup and restore") { Backups() }
             NavigationLink("About 1-Wave") { About() }
         }.scrollContentBackground(.hidden).background(Ground())
     }
@@ -401,6 +412,109 @@ struct Studio: View {
     }
 }
 
+struct LibraryBackup: Codable {
+    let format: String
+    let favorites: Transfer
+    let history: Transfer
+    let playlists: [Transfer]
+    let eq: [Float]
+    let rate: Float
+    let pitch: Float
+    let room: Float
+    let fade: Double
+
+    init(_ library: Library) {
+        format = "1-wave/ios-library/1"
+        favorites = Transfer(Playlist(name:"Liked",songs:library.favorites),library:library)
+        history = Transfer(Playlist(name:"History",songs:library.history),library:library)
+        playlists = library.lists.map { Transfer($0,library:library) }
+        eq = library.eq
+        rate = library.rate
+        pitch = library.pitch
+        room = library.reverb
+        fade = library.fade
+    }
+
+    func restore(into library: inout Library) throws -> Int {
+        guard format == "1-wave/ios-library/1", eq.count == 10, eq.allSatisfy({ (-12...12).contains($0) }),
+              (0.5...2).contains(rate), (-1200...1200).contains(pitch), (0...80).contains(room), (0...12).contains(fade),
+              playlists.count <= 500 else { throw Failure("Invalid library backup.") }
+        var missed = 0
+        let index = Transfer.index(library)
+        func ids(_ transfer: Transfer) -> [String] {
+            let result = (try? transfer.match(using:index))?.songs ?? []
+            missed += transfer.songs.count - result.count
+            return result
+        }
+        for transfer in playlists {
+            let songs = ids(transfer)
+            guard songs.count > 0 || transfer.songs.isEmpty else { continue }
+            if !library.lists.contains(where:{ $0.name == transfer.name && $0.songs == songs }) {
+                library.lists.append(Playlist(name:transfer.name,songs:songs))
+            }
+        }
+        var liked = Set(library.favorites)
+        library.favorites += ids(favorites).filter { liked.insert($0).inserted }
+        var played = Set(library.history)
+        library.history += ids(history).filter { played.insert($0).inserted }
+        library.eq = eq
+        library.rate = rate
+        library.pitch = pitch
+        library.reverb = room
+        library.fade = fade
+        return missed
+    }
+}
+
+struct Backups: View {
+    @EnvironmentObject var p: Player
+    @State private var document: PlaylistDocument?
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var message = ""
+    var body: some View {
+        Form {
+            Section {
+                Button("Save a backup") {
+                    let library = p.library
+                    Task {
+                        do {
+                            let data = try await Task.detached { try JSONEncoder().encode(LibraryBackup(library)) }.value
+                            document = PlaylistDocument(data:data)
+                            exporting = true
+                        } catch { p.error = error.localizedDescription }
+                    }
+                }
+                Button("Restore a backup") { importing = true }
+            } footer: {
+                Text("Back up playlists, liked songs, recent history and sound settings. Import music before restoring. Restore merges exact title and artist matches and replaces sound settings.")
+            }
+            if !message.isEmpty { Text(message) }
+        }
+        .navigationTitle("Backup")
+        .fileExporter(isPresented:$exporting,document:document,contentType:.json,defaultFilename:"1-Wave Library") { result in
+            if case let .failure(error) = result { p.error = error.localizedDescription }
+        }
+        .fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+            Task {
+                do {
+                    let file = try result.get()
+                    let scoped = file.startAccessingSecurityScopedResource()
+                    defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+                    let backup = try await Task.detached {
+                        try JSONDecoder().decode(LibraryBackup.self,from:Files.read(file,limit:32_000_000))
+                    }.value
+                    var library = p.library
+                    let missed = try backup.restore(into:&library)
+                    p.library = library
+                    p.applySound()
+                    message = "Restored. \(missed) unmatched entries skipped."
+                } catch { p.error = error.localizedDescription }
+            }
+        }
+    }
+}
+
 struct About: View {
     var body: some View {
         ScrollView {
@@ -411,6 +525,13 @@ struct About: View {
                 Text("Based on 1-wave 2.0.27\nDesigned and developed by Aakash Sharma").multilineTextAlignment(.center)
                 Link("Original project",destination:URL(string:"https://github.com/xskysharma/1-wave")!)
                 Link("iOS source code",destination:URL(string:"https://github.com/ma7a1213/1-wave-ios")!)
+                NavigationLink("Licences") {
+                    ScrollView {
+                        Text((try? String(contentsOf:Bundle.main.bundleURL.appendingPathComponent("LICENCES.txt"),encoding:.utf8)) ?? "See the component notices in the source.")
+                            .font(.caption).padding()
+                    }.navigationTitle("Licences")
+                }
+                Link("Check for updates",destination:URL(string:"https://github.com/ma7a1213/1-wave-ios/releases")!)
                 Link("GPL-3.0",destination:URL(string:"https://github.com/ma7a1213/1-wave-ios/blob/main/LICENSE")!)
             }.padding(28).raised().padding()
         }.navigationTitle("About").background(Ground())

@@ -107,7 +107,8 @@ extension Player {
                     let snapshot = library
                     let (lists,total) = try await Task.detached {
                         let transfers = try Transfer.read(url)
-                        let lists = transfers.compactMap { try? $0.match(in:snapshot) }
+                        let index = Transfer.index(snapshot)
+                        let lists = transfers.compactMap { try? $0.match(using:index) }
                         return (lists,transfers.reduce(0) { $0 + $1.songs.count })
                     }.value
                     guard !lists.isEmpty else { throw Failure("No matching songs. Import the music first.") }

@@ -1,3 +1,9 @@
+## Unofficial iPhone community port
+
+[1-Wave iOS builds](https://github.com/ma7a1213/1-wave-ios/releases) · [Install and build](ios/README.md) · [Feature comparison](ios/PARITY.md) · [Testing](ios/TESTING.md)
+
+The original 1-wave project by Aakash Sharma is described below. This fork adds an iPhone prerelease under GPL-3.0.
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="packaging/logo/1-wave-premium-dark.svg"><img src="packaging/logo/1-wave-premium.svg" width="260" alt="1-wave Premium"></picture></p>
 
 <p align="center"><strong>All your music in one app, without ads and without an account.</strong><br>

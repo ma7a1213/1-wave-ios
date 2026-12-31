@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    paths: ['ios/**', '.github/workflows/build-ios.yml']
+    paths: ['ios/**', '!ios/*.md', '!ios/OneWave.xcodeproj/**', '.github/workflows/build-ios.yml']
 permissions:
   contents: read
 concurrency:
@@ -26,7 +26,7 @@ jobs:
           java-version: '21'
       - run: bash gradlew -p ios/core jvmTest
   build:
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5

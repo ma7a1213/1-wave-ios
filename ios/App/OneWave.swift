@@ -9,6 +9,7 @@ struct OneWaveApp: App {
     @AppStorage("theme") var theme = "System"
     @AppStorage("accent") var accent = "Wave"
     @AppStorage("font") var font = "Figtree"
+    @AppStorage("navigationGlass") var navigationGlass = true
     @State private var selected = "Home"
     @Namespace private var motion
     @State private var full = false
@@ -60,7 +61,7 @@ struct OneWaveApp: App {
                     PlayButton()
                     Button { player.advance() } label: { Image(systemName:"forward.end.fill").frame(width:40,height:44) }
                         .accessibilityLabel("Next track")
-                }.padding(6).background(.ultraThinMaterial,in:Capsule())
+                }.padding(6).background(navigationGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color(uiColor:.secondarySystemBackground)),in:Capsule())
             }
             HStack(spacing:0) {
                 ForEach(["Home","Explore","Library","Search"],id:\.self) { name in
@@ -78,7 +79,7 @@ struct OneWaveApp: App {
                     }.accessibilityLabel(name).accessibilityIdentifier("dock-" + name)
                         .accessibilityAddTraits(selected == name ? .isSelected : [])
                 }
-            }.padding(3).background(.ultraThinMaterial,in:Capsule())
+            }.padding(3).background(navigationGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color(uiColor:.secondarySystemBackground)),in:Capsule())
         }.foregroundStyle(.primary).buttonStyle(.plain)
             .shadow(color:.black.opacity(0.12),radius:8,y:3).padding(.horizontal,12).padding(.bottom,4)
     }

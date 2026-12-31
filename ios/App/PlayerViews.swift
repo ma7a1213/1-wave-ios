@@ -6,11 +6,12 @@ import Translation
 import WaveCore
 
 struct Heart: View {
+    @AppStorage("reactions") var reactions = true
     @EnvironmentObject var p: Player
     let song: Song
     var body: some View {
         let liked = p.library.favorites.contains(song.id)
-        Button { withAnimation(.spring()) { p.favorite(song) } } label: {
+        Button { withAnimation(reactions ? .spring() : nil) { p.favorite(song) } } label: {
             Image(systemName:liked ? "heart.fill" : "heart").font(.title2).foregroundColor(liked ? .pink : .primary)
                 .scaleEffect(liked ? 1.1 : 1).frame(width:40,height:44)
         }.accessibilityLabel(liked ? "Unlike" : "Like")
@@ -75,7 +76,6 @@ struct AudioRoute: UIViewRepresentable {
 struct Volume: UIViewRepresentable {
     func makeUIView(context: Context) -> MPVolumeView {
         let view = MPVolumeView()
-        view.showsRouteButton = false
         return view
     }
     func updateUIView(_ uiView: MPVolumeView, context: Context) {}
@@ -85,6 +85,7 @@ struct NowPlaying: View {
     @EnvironmentObject var p: Player
     @Environment(\.dismiss) var dismiss
     @Environment(\.accessibilityReduceMotion) var reduce
+    @AppStorage("playerLyrics") var playerLyrics = false
     @AppStorage("stage") var stage = "Cover"
     @AppStorage("living") var living = true
     @State private var tab = "Player"
@@ -138,6 +139,9 @@ struct NowPlaying: View {
                                             Menu { TrackActions(song:song) } label: { Image(systemName:"ellipsis") }.accessibilityLabel("Track options")
                                         }.padding(.horizontal,20).background(.ultraThinMaterial,in:Capsule())
                                         if volume { Volume().frame(height:36) }
+                                        if playerLyrics, let line = p.line {
+                                            Button(line) { tab = "Lyrics" }.font(.headline).lineLimit(2)
+                                        }
                                         Transport()
                                     }.padding(.horizontal,6)
                                 }

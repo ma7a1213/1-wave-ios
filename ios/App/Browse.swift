@@ -121,12 +121,18 @@ struct Home: View {
     }
 }
 
-extension View {
-    func raised() -> some View {
-        background(.regularMaterial,in:RoundedRectangle(cornerRadius:23,style:.continuous))
+struct Raised: ViewModifier {
+    @AppStorage("glass") var glass = true
+    func body(content: Content) -> some View {
+        let style = glass ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(Color(uiColor:.secondarySystemGroupedBackground))
+        content.background(style,in:RoundedRectangle(cornerRadius:23,style:.continuous))
             .overlay { RoundedRectangle(cornerRadius:23).stroke(.white.opacity(0.28)) }
             .shadow(color:.black.opacity(0.13),radius:7,y:4)
     }
+}
+
+extension View {
+    func raised() -> some View { modifier(Raised()) }
 }
 
 struct ArtistShelf: View {

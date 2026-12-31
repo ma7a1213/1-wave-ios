@@ -19,6 +19,13 @@ final class WaveTests: XCTestCase {
         let transfer = Transfer(restored.lists[0], library:restored)
         XCTAssertEqual(try transfer.match(in:restored).songs, [song.id])
         XCTAssertThrowsError(try transfer.match(in:Library()))
+        let backup = LibraryBackup(library)
+        var copy = Library()
+        copy.remember([song])
+        XCTAssertEqual(try backup.restore(into:&copy),0)
+        XCTAssertEqual(try backup.restore(into:&copy),0)
+        XCTAssertEqual(copy.lists.count,1)
+        XCTAssertEqual(copy.favorites,[song.id])
     }
 
     func testPlaylistTable() throws {

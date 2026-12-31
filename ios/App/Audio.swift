@@ -72,6 +72,9 @@ final class Player: NSObject, ObservableObject {
     @Published var error: String?
     @Published var playing = false
     @Published var buffering = false
+    @Published var line: String?
+    private var timed: [Verse] = []
+    private var original: String?
     @Published var duration = 0.0
     @Published var sleep: Date?
     @Published var abStart: Double?
@@ -173,6 +176,7 @@ final class Player: NSObject, ObservableObject {
     }
 
     private func refreshArtwork(_ song: Song) {
+        line = nil
         artwork = nil
         coverTask?.cancel()
         coverTask = Task {
@@ -433,10 +437,32 @@ final class Player: NSObject, ObservableObject {
             if amount >= 1 { tail.stop(); self.tail = nil }
         }
         let next = library.index + 1
+        updateLine(active,seconds:seconds)
         let remaining = duration - seconds
         if deck != nil, tail == nil, library.loop != 1, library.fade > 0, remaining > 0,
            remaining <= min(library.fade, duration/2), library.queue.indices.contains(next),
            library.files[library.queue[next]] != nil { select(next, overlap:remaining) }
+    }
+
+    private func updateLine(_ song: Song, seconds: Double) {
+        let input = library.lyrics[song.id]
+        if input != original {
+            original = input
+            timed = Music().lyrics(text:input ?? "")
+        }
+        let current = seconds + UserDefaults.standard.double(forKey:"offset")
+        var lower = 0
+        var upper = timed.count
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if Double(timed[middle].ms) <= current * 1000 { lower = middle + 1 }
+            else { upper = middle }
+        }
+        let value = lower > 0 ? timed[lower-1].words : nil
+        if value != line {
+            line = value
+            if UserDefaults.standard.bool(forKey:"lockLyrics") { nowPlaying() }
+        }
     }
 
     private func nowPlaying() {
@@ -445,6 +471,7 @@ final class Player: NSObject, ObservableObject {
             MPMediaItemPropertyAlbumTitle:active.album, MPNowPlayingInfoPropertyElapsedPlaybackTime:library.position,
             MPNowPlayingInfoPropertyPlaybackRate:playing ? (active.source == .radio ? 1 : library.rate) : 0,
             MPNowPlayingInfoPropertyIsLiveStream:active.source == .radio]
+        if UserDefaults.standard.bool(forKey:"lockLyrics"), let line { info[MPMediaItemPropertyAlbumTitle] = line }
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
         if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info

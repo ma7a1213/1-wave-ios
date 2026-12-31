@@ -28,6 +28,10 @@ def verify(path):
         assert all(name.startswith("Payload/") and ".." not in pathlib.PurePosixPath(name).parts for name in ipa.namelist())
         info = plistlib.loads(ipa.read(root + "Info.plist"))
         assert info["CFBundleIdentifier"] == "org.onewave.community.ios"
+        assert info["UIDeviceFamily"] == [1]
+        assert "arm64" in info["UIRequiredDeviceCapabilities"]
+        assert all(root + font in ipa.namelist() for font in info["UIAppFonts"])
+        assert ipa.getinfo(root + "LICENCES.txt").file_size > 0
         assert info["CFBundlePackageType"] == "APPL"
         assert info["CFBundleSupportedPlatforms"] == ["iPhoneOS"]
         assert info["MinimumOSVersion"].split(".")[0] == "16"
