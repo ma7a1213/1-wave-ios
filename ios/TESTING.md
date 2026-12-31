@@ -1,5 +1,39 @@
 # Verification record
 
+## Live catalog update 1.1.0
+
+The [device build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53018207780/job/164164563194) compiled revision `72f35c261fd141a11604d1e75fd67652272e30a1` with Xcode 26.6. Both the macOS package step and a Windows check of the downloaded artifact passed. The 4,010,212-byte unsigned device IPA contains a platform-2 ARM64 Mach-O, device family 1, iOS 16 minimum, audio background mode and 41 fonts identical to upstream. There is no signing load command, embedded profile, arbitrary-loads ATS exception, test query file or test recording identifier in the release app.
+
+SHA-256 `88991af25d1e5a58ddca55f31a3a21cad2d610bdb0dc846d9379602806b641d9`
+
+### Independent requests and regression checks
+
+* A live Archive request for etree concerts with the old `mediatype:audio` filter matched zero items. The corresponding `mediatype:etree` query matched 264,378 at test time. Archive varies as recordings are added and removed.
+* The same Deezer client route returned ten chart rows and zero editorial releases. Current releases on Home can also come from Archive. Refresh checks request the feed twice. Observing two successful responses does not establish that a new album was published during that interval.
+* Commons returned 40 file entries on one request and a busy error on another. Four Radio Browser mirrors returned 200 station metadata rows each, with 138 or 139 HTTPS streams. The nl1 hostname failed to resolve in the local check. Station listing is independent of broadcaster playback.
+* A separate HTTPS protocol check used the [official Navidrome public demo](https://www.navidrome.org/demo/), version 0.66.0. Ping, getAlbumList2, search3 and getPlaylists succeeded with the same Subsonic token scheme, returning 10 albums, 12 matches for “love” and 90 playlists. This test did not play audio or use a personal account.
+* YouTube Data API access without credentials returned HTTP 403. No API key was available. YouTube playback, commercial provider accounts, third-party embedding policies and actual KSign installation remain unverified. No protected stream was requested for testing.
+
+### iPhone 17 Pro simulator
+
+The [simulator log for the packaged revision](https://github.com/ma7a1213/1-wave-ios/actions/runs/53018207780/job/164164562832) recorded 12 passing XCTest cases. The tab and relaunch test and the live search UI test passed. One UI assertion failed during background testing, described below.
+
+| Check | Observation |
+|---|---|
+| Catalog | [24 queries compared](COMPARISON.md) with the original Android target. Top IDs, titles, artists and album names matched for all 24 on Deezer. The iOS search field test entered “Adele Hello” and read row `catalog-track/1174604652` labeled “Hello, Adele”. |
+| Detail | The client returned ten artists, ten albums, ten playlists, ten related artists and ten chart results. It retrieved album tracks, decoded a 500-point cover and changed search pages. |
+| Refresh and discovery | 40 concerts, 40 open recordings, 40 new Archive releases, 40 again on refresh, 32 Commons tracks and 139 HTTPS radio results. Regional Deezer releases remained empty. |
+| Lyrics | The public-domain Sousa title returned 801 characters. This checks lookup separately from the instrumental recording. |
+| Playback | AVQueuePlayer played the [1901 public-domain recording](https://archive.org/details/loc-jukebox-5261-the-stars-and-stripes-forever). Elapsed time reached 4.221 s with a ready item, positive rate and playing state. Pause and resume passed. Decoding the same remote MP3 independently yielded 220,500 frames at 44.1 kHz with a 0.989685 peak from 3,096,714 bytes. No speaker output was measured. |
+| Recovery | Calling the production recovery handler stopped and reloaded the live stream. Time advanced from 4.221 to 5.458 seconds. A real network outage or route change was not induced. |
+| Background | Elapsed time advanced from 5 to 18 seconds across pressing Home and returning. The immediate application-state assertion after pressing Home failed. The result alone cannot establish playback while backgrounded. |
+
+The [separate verification run](https://github.com/ma7a1213/1-wave-ios/actions/runs/53020213318) uses the same application sources, resources, project specification and Kotlin core. It replaces the immediate state assertion with a host-side check that reads saved playback time twice while Settings is in front. The simulator passes a public-domain item ID only through a debug-only launch environment. The release contains no test launch path.
+
+The [Android search panel](Verification/AndroidSearch.png) opens over Home with a bottom field and shortcuts. The [iPhone results](Verification/iPhoneSearch.png) use the existing full-page search and provider selector. The [iPhone playback screen](Verification/iPhonePlayback.png) shows the public test file at 0:19. When track tags are missing, this view can display the filename. The captures show different view states and do not establish visual parity.
+
+## Historical checks for version 1.0
+
 The [initial native build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53004208820) used Xcode 26.6. Two Kotlin test cases covered timestamp parsing, offsets, preset values and Creative Commons URLs. Three XCTest cases passed for library serialization and matching, Subsonic request construction and the packaged radio directory. One XCUITest opened each initial tab and relaunched the app. The initial device IPA passed the package verifier on macOS and Windows. Archive search separately returned title, identifier and creator metadata. Radio Browser returned ten rows and seven HTTPS addresses in a small directory request. Commons returned a busy error twice. These checks requested metadata only. The Windows verifier also rejected edited in-memory copies with the Intel CPU type and the iOS Simulator build platform.
 
 ## Community device build
