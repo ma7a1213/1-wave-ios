@@ -66,6 +66,23 @@ Frosted glass, soft colour that follows your music, and one calm design on every
 </tr>
 </table>
 
+### 1-wave 2.0.25 on Windows and Linux
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Home · 2.0.25</strong><br><br><img src="docs/images/Screenshot_2026-12-31_122559.png" width="100%" alt="1-wave 2.0.25 desktop Home"></td>
+<td width="50%" valign="top" align="center"><strong>Lyrics · 2.0.25</strong><br><br><img src="docs/images/Screenshot_2026-12-31_122622.png" width="100%" alt="1-wave 2.0.25 desktop Lyrics"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Radio · 2.0.25</strong><br><br><img src="docs/images/Screenshot_2026-12-31_122659.png" width="100%" alt="1-wave 2.0.25 desktop Radio"></td>
+<td width="50%" valign="top" align="center"><strong>About Version 2.0.25</strong><br><br><img src="docs/images/Screenshot_2026-12-31_122711.png" width="100%" alt="1-wave 2.0.25 desktop About Version 2.0.25"></td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center"><strong>Search Wave · 2.0.25</strong><br><br><img src="docs/images/Screenshot_2026-12-31_122724.png" width="100%" alt="1-wave 2.0.25 desktop Search Wave"></td>
+<td width="50%" valign="top" align="center"></td>
+</tr>
+</table>
+
 ## What's new in 2.0.25
 
 - **A new look.** Raised buttons with a pink to purple glow, clearer cards and slightly taller glass bars. On phones the song that plays now stands right under the greeting, and its cover fills the top of the player.
