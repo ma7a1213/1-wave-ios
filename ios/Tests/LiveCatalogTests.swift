@@ -1,0 +1,103 @@
+import AVFoundation
+import XCTest
+@testable import OneWave
+
+final class LiveCatalogTests: XCTestCase {
+    func testSearchComparison() async throws {
+        let url = try XCTUnwrap(Bundle(for:Self.self).url(forResource:"Queries",withExtension:"txt"))
+        let queries = try String(contentsOf:url,encoding:.utf8).split(whereSeparator:\.isNewline)
+        var count = 0
+        for text in queries {
+            do {
+                let results = try await Catalog.shared.page("search",query:String(text),limit:10,refresh:true)
+                if let first = results.items.first {
+                    print("SWIFT|\(text)|\(first.number)|\(first.title)|\(first.artist)|\(first.album)")
+                    count += 1
+                }
+            } catch { print("SWIFT_ERROR|\(text)|\(error.localizedDescription)") }
+            try await Task.sleep(nanoseconds:400_000_000)
+        }
+        XCTAssertGreaterThanOrEqual(count,20)
+    }
+
+    func testLiveShelves() async throws {
+        let client = Catalog.shared
+        for path in ["chart/0/tracks","editorial/0/releases","search/artist","search/album","search/playlist","artist/75798/related"] {
+            let page = try await client.page(path,query:path.hasPrefix("search") ? "Adele" : "",limit:10,refresh:true)
+            let first = try XCTUnwrap(page.items.first,path)
+            print("SHELF|\(path)|\(page.items.count)|\(first.title)")
+            if path == "search/album" {
+                let tracks = try await client.page(first.id + "/tracks",parent:first)
+                XCTAssertFalse(tracks.items.isEmpty)
+                let image = await Covers.image(first.display,account:nil)
+                XCTAssertNotNil(image)
+                print("ARTWORK|\(image?.size.width ?? 0)")
+            }
+        }
+        let first = try await client.page("search",query:"Adele",limit:5)
+        let offset = try XCTUnwrap(first.next)
+        let more = try await client.page("search",query:"Adele",offset:offset,limit:5)
+        XCTAssertNotEqual(first.items.first?.id,more.items.first?.id)
+        let releases = try await client.page("editorial/0/releases",limit:10,refresh:true)
+        XCTAssertFalse(releases.items.isEmpty)
+        print("REFRESH|\(releases.items.count)")
+    }
+
+    @MainActor
+    func testPublicDomainStream() async throws {
+        // Public Domain Mark, Library of Congress, 1901. No commercial stream is requested.
+        let id = "loc-jukebox-5261-the-stars-and-stripes-forever"
+        let record = Record(id:id,title:"The stars and stripes forever",artist:"Kendle’s First Regiment Band")
+        let tracks = try await record.songs()
+        let song = try XCTUnwrap(tracks.first)
+        XCTAssertEqual(song.licence,"Public domain")
+        let address = try XCTUnwrap(song.remote)
+        let player = Player()
+        defer { player.stop() }
+        player.play([song])
+        for _ in 0..<120 {
+            try await Task.sleep(nanoseconds:500_000_000)
+            if player.library.position >= 4 || player.error != nil { break }
+        }
+        print("PLAYBACK|\(address.lastPathComponent)|\(player.library.position)|\(player.streamIsAdvancing)|\(player.error ?? "")")
+        XCTAssertNil(player.error)
+        XCTAssertTrue(player.streamIsAdvancing)
+        XCTAssertGreaterThanOrEqual(player.library.position,3)
+        player.pause()
+        let start = player.library.position
+        player.run()
+        for _ in 0..<30 {
+            try await Task.sleep(nanoseconds:500_000_000)
+            if player.library.position > start + 1 { break }
+        }
+        XCTAssertGreaterThan(player.library.position,start+1)
+        let bytes = try await Network.data(address)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
+        defer { try? FileManager.default.removeItem(at:file) }
+        try bytes.write(to:file)
+        let audio = try AVAudioFile(forReading:file)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat:audio.processingFormat,frameCapacity:220500))
+        try audio.read(into:buffer)
+        let channel = try XCTUnwrap(buffer.floatChannelData?[0])
+        let peak = UnsafeBufferPointer(start:channel,count:Int(buffer.frameLength)).reduce(Float(0)) { max($0,abs($1)) }
+        print("DECODE|\(bytes.count)|\(buffer.frameLength)|\(audio.processingFormat.sampleRate)|\(peak)")
+        XCTAssertGreaterThan(peak,0.001)
+    }
+
+    func testProviderAvailability() async {
+        do {
+            let stations = try await Directory.radio("jazz")
+            print("RADIO|\(stations.count)")
+        } catch { print("RADIO_ERROR|\(error.localizedDescription)") }
+        do {
+            let tracks = try await Directory.commons("classical")
+            print("COMMONS|\(tracks.count)")
+        } catch { print("COMMONS_ERROR|\(error.localizedDescription)") }
+        for concerts in [true,false] {
+            do {
+                let releases = try await Record.search("",concerts:concerts,latest:true)
+                print("ARCHIVE|\(concerts)|\(releases.count)")
+            } catch { print("ARCHIVE_ERROR|\(error.localizedDescription)") }
+        }
+    }
+}

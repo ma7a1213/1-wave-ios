@@ -92,6 +92,8 @@ struct Explore: View {
         List {
             Section("Listen") {
                 NavigationLink { Stations() } label: { Label("Radio",systemImage:"radio.fill") }
+                NavigationLink { Discover(scope:"Recordings") } label: { Label("Open recordings",systemImage:"waveform") }
+                NavigationLink { Discover(scope:"YouTube") } label: { Label("YouTube Music",systemImage:"play.rectangle") }
                 NavigationLink { Discover(scope:"Albums") } label: { Label("Free albums",systemImage:"opticaldisc") }
                 NavigationLink { Discover(scope:"Concerts") } label: { Label("Live concerts",systemImage:"music.mic") }
                 NavigationLink { Discover(scope:"Commons") } label: { Label("Classical recordings",systemImage:"music.quarternote.3") }

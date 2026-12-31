@@ -16,11 +16,12 @@ on:
         type: boolean
         default: false
   push:
+    branches: [main]
     paths: ['ios/**', '!ios/*.md', '!ios/OneWave.xcodeproj/**', '.github/workflows/build-ios.yml']
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.sha }}-${{ inputs.host || 'macos-26' }}
+  group: ios-${{ github.sha }}-${{ inputs.host || 'macos-26-intel' }}
   cancel-in-progress: false
 jobs:
   core:
@@ -35,8 +36,8 @@ jobs:
           java-version: '21'
       - run: bash gradlew -p ios/core jvmTest
   build:
-    runs-on: ${{ inputs.host || 'macos-26' }}
-    timeout-minutes: 50
+    runs-on: ${{ inputs.host || 'macos-26-intel' }}
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v5
         with:
@@ -86,7 +87,7 @@ jobs:
         working-directory: ios
         run: xcodebuild build-for-testing -jobs 2 -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$PHONE" -derivedDataPath Derived
       - name: Run XCTest and XCUITest
-        timeout-minutes: 22
+        timeout-minutes: 32
         working-directory: ios
         run: |
           xcodebuild test-without-building -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$PHONE" -parallel-testing-enabled NO -derivedDataPath Derived -resultBundlePath Tests.xcresult

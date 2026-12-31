@@ -226,6 +226,7 @@ struct ServerBrowser: View {
     @State private var mode = "New releases"
     @State private var query = ""
     @State private var collections: [ServerCollection] = []
+    @State private var nextOffset: Int?
     @State private var issue: String?
     @State private var loading = false
     var body: some View {
@@ -245,6 +246,22 @@ struct ServerBrowser: View {
                     }
                 }
             }
+            if let offset = nextOffset, !loading {
+                Button("Show more albums") {
+                    let filter = mode
+                    loading = true
+                    Task {
+                        defer { if filter == mode { loading = false } }
+                        do {
+                            let rows = try await account.collections(filter,offset:offset)
+                            guard filter == mode else { return }
+                            let known = Set(collections.map(\.id))
+                            collections += rows.filter { !known.contains($0.id) }
+                            nextOffset = rows.count == 100 ? offset+100 : nil
+                        } catch { issue = error.localizedDescription }
+                    }
+                }
+            }
         }.navigationTitle("Music server").searchable(text:$query)
         .task(id:mode) {
             loading = true
@@ -254,6 +271,7 @@ struct ServerBrowser: View {
                 let found = try await account.collections(mode)
                 try Task.checkCancellation()
                 collections = found
+                nextOffset = mode != "Playlists" && found.count == 100 ? 100 : nil
                 if found.isEmpty { issue = "No collections found." }
             } catch { if Task.isCancelled { return }; issue = error.localizedDescription }
             loading = false
@@ -337,6 +355,7 @@ struct SettingsView: View {
                 Toggle("Download only on Wi-Fi",isOn:$wifiOnly)
                 Toggle("Download liked songs when permitted",isOn:$keepLiked)
                 NavigationLink("Studio and sleep timer") { Studio() }
+                NavigationLink("YouTube Data API") { YouTubeSettings() }
                 NavigationLink("Your music server") { ServerView() }
                 NavigationLink("Downloads") { Downloads() }
                 NavigationLink("In numbers") { Numbers() }

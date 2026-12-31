@@ -38,10 +38,26 @@ enum Network {
     }()
 
     static func data(_ url: URL, limit: Int = 12_000_000) async throws -> Data {
-        let (data, response) = try await session.data(from: url)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
-              http.url?.scheme == "https", data.count <= limit else { throw URLError(.badServerResponse) }
-        return data
+        guard secure(url.absoluteString) != nil else { throw URLError(.badURL) }
+        for attempt in 0...2 {
+            try Task.checkCancellation()
+            do {
+                let (data,response) = try await session.data(from:url)
+                guard let http = response as? HTTPURLResponse, http.url?.scheme == "https",
+                      data.count <= limit else { throw URLError(.badServerResponse) }
+                if (200...299).contains(http.statusCode) { return data }
+                if [429,502,503,504].contains(http.statusCode), attempt < 2 {
+                    let delay = Int(http.value(forHTTPHeaderField:"Retry-After") ?? "") ?? (attempt+1)
+                    guard delay <= 8 else { throw Failure("Service busy. Try again later.") }
+                    try await Task.sleep(nanoseconds:UInt64(max(1,delay))*1_000_000_000)
+                    continue
+                }
+                throw Failure("\(url.host ?? "Provider") returned HTTP \(http.statusCode).")
+            } catch let error as URLError where [.networkConnectionLost,.timedOut,.cannotConnectToHost].contains(error.code) && attempt < 2 {
+                try await Task.sleep(nanoseconds:UInt64(attempt+1)*750_000_000)
+            }
+        }
+        throw URLError(.cannotLoadFromNetwork)
     }
 
     static func json(_ url: URL) async throws -> Object {
@@ -95,12 +111,12 @@ struct Account: Codable {
         guard response.text("status") == "ok" else { throw Failure("Server rejected \(method). Check the account and permissions.") }
         return response
     }
-    func songs(_ query: String) async throws -> [Song] {
+    func songs(_ query: String, offset: Int = 0) async throws -> [Song] {
         let rows: [Object]
         if query.isEmpty {
             rows = try await ask("getRandomSongs", ["size":"60"]).object("randomSongs").rows("song")
         } else {
-            rows = try await ask("search3", ["query":query, "songCount":"150"]).object("searchResult3").rows("song")
+            rows = try await ask("search3", ["query":query, "songCount":"60", "songOffset":String(offset), "artistCount":"0","albumCount":"0"]).object("searchResult3").rows("song")
         }
         return tracks(rows)
     }
@@ -115,13 +131,13 @@ struct Account: Codable {
                         quality: item.text("suffix").uppercased(), seconds: Int(item.text("duration")) ?? 0, canSave: true)
         }
     }
-    func collections(_ mode: String) async throws -> [ServerCollection] {
+    func collections(_ mode: String, offset: Int = 0) async throws -> [ServerCollection] {
         let items: [Object]
         if mode == "Playlists" {
             items = try await ask("getPlaylists").object("playlists").rows("playlist")
         } else {
             let types = ["New releases":"newest","Recently played":"recent","Most played":"frequent","Albums":"alphabeticalByName"]
-            items = try await ask("getAlbumList2",["type":types[mode] ?? "newest","size":"500"]).object("albumList2").rows("album")
+            items = try await ask("getAlbumList2",["type":types[mode] ?? "newest","size":"100","offset":String(offset)]).object("albumList2").rows("album")
         }
         return items.compactMap { item in
             guard !item.text("id").isEmpty else { return nil }
@@ -163,14 +179,18 @@ struct Record: Identifiable {
     let artist: String
     var art: URL? { secure("https://archive.org/services/img/" + id) }
 
-    static func search(_ query: String, concerts: Bool, latest: Bool = false) async throws -> [Self] {
+    static func search(_ query: String, concerts: Bool, latest: Bool = false, page: Int = 1, recordings: Bool = false) async throws -> [Self] {
         let words = query.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator:" ")
         let collection = concerts ? "collection:etree" : "collection:netlabels AND licenseurl:(*creativecommons.org*)"
         let filter = words.isEmpty ? "" : " AND (title:(\(words)) OR creator:(\(words)) OR subject:(\(words)))"
+        let open = "licenseurl:(*creativecommons.org*) AND format:(Flac OR \"24bit Flac\" OR \"VBR MP3\" OR MP3)"
+        let restricted = collection + " AND format:(Flac OR \"24bit Flac\")"
+        let expression = (recordings ? open : restricted) + " AND mediatype:audio AND NOT collection:stream_only" + filter
         let url = try endpoint("https://archive.org/advancedsearch.php", [
-            "q":collection + " AND mediatype:audio AND format:(Flac OR \"24bit Flac\") AND NOT collection:stream_only" + filter,
-            "fl[]":"identifier,title,creator", "sort[]":latest ? "publicdate desc" : "downloads desc", "rows":"40", "output":"json"])
+            "q":expression, "page":String(page), "fl[]":"identifier,title,creator,licenseurl",
+            "sort[]":latest ? "publicdate desc" : "downloads desc", "rows":"40", "output":"json"])
         return try await Network.json(url).object("response").rows("docs").compactMap { item in
+            if !concerts && Music().licence(url:item.text("licenseurl")) == nil { return nil }
             let id = item.text("identifier")
             guard id.range(of: #"^[A-Za-z0-9_-][A-Za-z0-9._-]*$"#, options:.regularExpression) != nil else { return nil }
             return Self(id: id, title: item.text("title"), artist: item.text("creator"))
@@ -203,10 +223,18 @@ struct Record: Identifiable {
 }
 
 enum Directory {
-    static func radio(_ query: String) async throws -> [Song] {
-        let url = try endpoint("https://de1.api.radio-browser.info/json/stations/search",
-                               ["name":query, "hidebroken":"true", "limit":"200", "order":"clickcount", "reverse":"true"])
-        let data = try await Network.data(url)
+    static func radio(_ query: String, lossless: Bool = false, offset: Int = 0) async throws -> [Song] {
+        var params = ["name":query,"hidebroken":"true","limit":"200","order":"clickcount","reverse":"true","offset":String(offset)]
+        if lossless { params["codec"] = "FLAC" }
+        for host in ["de1","de2","fi1","at1","nl1"] {
+            try Task.checkCancellation()
+            let url = try endpoint("https://\(host).api.radio-browser.info/json/stations/search",params)
+            if let data = try? await Network.data(url), let result = try? stations(from:data) { return result }
+        }
+        throw Failure("Live directory unavailable. Showing bundled stations.")
+    }
+
+    static func stations(from data: Data) throws -> [Song] {
         guard let rows = try JSONSerialization.jsonObject(with:data) as? [Object] else { throw URLError(.cannotParseResponse) }
         return rows.compactMap { row in
             guard let stream = secure(row.text("url_resolved")) else { return nil }
@@ -226,16 +254,16 @@ enum Directory {
         }
     }()
 
-    static func commons(_ query: String) async throws -> [Song] {
+    static func commons(_ query: String, offset: Int = 0) async throws -> [Song] {
         let url = try endpoint("https://commons.wikimedia.org/w/api.php", [
-            "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40",
+            "action":"query", "format":"json", "generator":"search", "gsrnamespace":"6", "gsrlimit":"40","gsroffset":String(offset),"iiextmetadatalanguage":"en",
             "gsrsearch":"filemime:flac " + (query.isEmpty ? "classical" : query),
             "prop":"imageinfo", "iiprop":"url|extmetadata"])
         let response = try await Network.json(url)
         if response["error"] != nil { throw Failure("Wikimedia Commons search is busy. Please try again.") }
         let pages = response.object("query").object("pages")
-        return pages.values.compactMap { item in
-            guard let page = item as? Object, let info = page.rows("imageinfo").first,
+        return pages.values.compactMap { $0 as? Object }.sorted { (Int($0.text("index")) ?? 0) < (Int($1.text("index")) ?? 0) }.compactMap { page in
+            guard let info = page.rows("imageinfo").first,
                   let stream = secure(info.text("url")), stream.host == "upload.wikimedia.org" else { return nil }
             let meta = info.object("extmetadata")
             let author = meta.object("Artist").text("value").replacingOccurrences(of:"<[^>]+>", with:"", options:.regularExpression)

@@ -95,7 +95,11 @@ final class Player: NSObject, ObservableObject {
     private var failedToken: NSObjectProtocol?
     private var generation = 0
     private var resume = false
+    private var stalledSince: Date?
     private var attempts = 0
+    var streamIsAdvancing: Bool {
+        stream.currentItem?.status == .readyToPlay && stream.timeControlStatus == .playing && stream.rate > 0
+    }
     private var pending: Task<Void,Never>?
     private var coverTask: Task<Void,Never>?
     private var artwork: MPMediaItemArtwork?
@@ -189,6 +193,7 @@ final class Player: NSObject, ObservableObject {
 
     private func clear() {
         generation += 1
+        stalledSince = nil
         pending?.cancel()
         pending = nil
         itemObserver = nil
@@ -391,6 +396,7 @@ final class Player: NSObject, ObservableObject {
     }
 
     func pause() {
+        stalledSince = nil
         pending?.cancel()
         pending = nil
         stream.pause()
@@ -417,8 +423,14 @@ final class Player: NSObject, ObservableObject {
         let elapsed = min(1, now.timeIntervalSince(lastTick))
         lastTick = now
         if let sleep, sleep <= now { self.sleep = nil; pause(); return }
-        buffering = pending != nil || (deck == nil && stream.timeControlStatus == .waitingToPlayAtSpecifiedRate)
-        guard !buffering else { return }
+        buffering = pending != nil || (deck == nil && !streamIsAdvancing)
+        if buffering {
+            if stalledSince == nil { stalledSince = now }
+            if let since = stalledSince, now.timeIntervalSince(since) > 20 { retry() }
+            return
+        }
+        stalledSince = nil
+        if attempts > 0 && library.position > 5 { attempts = 0 }
         let seconds = deck?.time ?? stream.currentTime().seconds
         if seconds.isFinite && seconds >= 0 { library.position = seconds }
         if let end = abEnd, seconds >= end { seek(abStart ?? 0); return }

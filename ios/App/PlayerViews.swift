@@ -248,6 +248,7 @@ struct LyricsView: View {
     @EnvironmentObject var p: Player
     let song: Song
     @State private var importing = false
+    @State private var finding = false
     @State private var verses: [Verse] = []
     @State private var search = ""
     @AppStorage("lyricsSize") var size = 23.0
@@ -258,6 +259,21 @@ struct LyricsView: View {
         let active = verses.lastIndex { Double($0.ms)/1000 <= p.library.position + offset }
         VStack {
             HStack {
+                if song.source != .radio && text.isEmpty {
+                    Button(finding ? "Searching…" : "Find lyrics") {
+                        finding = true
+                        Task {
+                            defer { finding = false }
+                            do {
+                                let words = try await Catalog.lyrics(song)
+                                if p.library.lyrics[song.id] == nil {
+                                    p.library.lyrics[song.id] = words
+                                    p.save()
+                                }
+                            } catch { p.error = error.localizedDescription }
+                        }
+                    }.disabled(finding)
+                }
                 Button("Import lyrics") { importing = true }
                 if let id = song.serverID, let account = p.account, song.id.hasPrefix(account.identity + ":") {
                     Button("From server") {

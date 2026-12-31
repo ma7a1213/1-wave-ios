@@ -4,6 +4,9 @@ import UniformTypeIdentifiers
 struct Home: View {
     @EnvironmentObject var p: Player
     @AppStorage("font") var font = "Figtree"
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("lastArtist") var lastArtist = ""
+    @State private var revision = 0
     @State private var records: [Record] = []
     @State private var issue: String?
     @State private var importing = false
@@ -68,7 +71,12 @@ struct Home: View {
                 }
                 ArtistShelf()
                 if !p.library.history.isEmpty { RecentShelf() }
-                Text("New releases").font(.title2.bold())
+                CatalogShelf(title:"Trending on Deezer",path:"chart/0/tracks",refresh:revision)
+                CatalogShelf(title:"New releases",path:"editorial/0/releases",refresh:revision)
+                if UInt64(lastArtist) != nil {
+                    CatalogShelf(title:"Similar artists",path:"artist/" + lastArtist + "/related",refresh:revision)
+                }
+                Text("New open releases").font(.title2.bold())
                 if let issue { Text(issue).foregroundStyle(.secondary); Button("Try again") { Task { await refresh() } } }
                 else if records.isEmpty { ProgressView() }
                 else {
@@ -91,7 +99,13 @@ struct Home: View {
             }.padding()
         }
         .background(Ground()).toolbar(.hidden,for:.navigationBar)
-        .task { if records.isEmpty { await refresh() } }
+        .task(id:phase) {
+            guard phase == .active else { return }
+            while !Task.isCancelled {
+                await refresh()
+                try? await Task.sleep(nanoseconds:900_000_000_000)
+            }
+        }
         .refreshable { await refresh() }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.audio,.json,.commaSeparatedText,.plainText,.xml,.propertyList],allowsMultipleSelection:true) { result in
             Task { await p.receive(result) }
@@ -99,9 +113,13 @@ struct Home: View {
     }
 
     func refresh() async {
+        revision += 1
+        let current = revision
         issue = nil
         do {
-            records = try await Record.search("",concerts:false,latest:true)
+            let releases = try await Record.search("",concerts:false,latest:true)
+            guard current == revision, !Task.isCancelled else { return }
+            records = releases
             if records.isEmpty { issue = "No new releases found." }
         } catch { if !Task.isCancelled { issue = error.localizedDescription } }
     }
@@ -210,20 +228,24 @@ struct Album: View {
 
 struct Discover: View {
     @EnvironmentObject var p: Player
-    @State var scope = "Library"
+    @State var scope = "All"
     @State var query = ""
+    @State private var selection = ""
     @State private var songs: [Song] = []
     @State private var albums: [Record] = []
     @State private var busy = false
     @State private var issue: String?
+    @State private var page = 1
+    @State private var more = false
+    @State private var version = 0
+    private let scopes = ["All","Songs","Artists","Releases","Playlists","YouTube","Recordings","Albums","Concerts","Commons","Server","Library"]
+
     var body: some View {
         List {
             Picker("Search in",selection:$scope) {
-                ForEach(["Library","Albums","Concerts","Commons","Server"],id:\.self) { Text($0) }
+                ForEach(scopes,id:\.self) { Text($0) }
             }
-            if busy { ProgressView() }
-            if let issue { Text(issue).foregroundStyle(.secondary) }
-            if scope == "Library" && query.isEmpty {
+            if ["All","Library"].contains(scope) && query.isEmpty {
                 if !p.library.history.isEmpty { RecentShelf() }
                 Section("Go to") {
                     NavigationLink("Liked songs") { SongList(title:"Liked songs",ids:p.library.favorites) }
@@ -237,50 +259,122 @@ struct Discover: View {
                     NavigationLink("Server albums and playlists") { ServerBrowser(account:account) }
                 } else { NavigationLink("Connect Navidrome or Subsonic") { ServerView() } }
             }
-            ForEach(albums) { record in
-                NavigationLink { Album(record:record) } label: {
-                    HStack { Art(song:record.display,size:54); Caption(song:record.display) }
+            if scope == "YouTube" { YouTubeResults(query:selection).id(version) }
+            if !songs.isEmpty { Section(scope == "All" ? "Your music" : scope) { Tracks(songs:songs) } }
+            if let issue { Text(issue).foregroundStyle(.secondary) }
+            if busy { ProgressView() }
+            online.id(version)
+            if !albums.isEmpty {
+                Section("Internet Archive") {
+                    ForEach(albums) { record in
+                        NavigationLink { Album(record:record) } label: {
+                            HStack { Art(song:record.display,size:54); Caption(song:record.display) }
+                        }
+                    }
                 }
             }
-            Tracks(songs:songs)
+            if more && !busy { Button("Show more") { page += 1 } }
         }.scrollContentBackground(.hidden).background(Ground())
-        .searchable(text:$query,prompt:"Songs, artists, lyrics, albums")
-        .task(id:[scope,query,p.account?.identity ?? "",String(p.library.tracks.count)]) { await search() }
+        .searchable(text:$query,prompt:"Songs, artists, albums, playlists")
+        .task(id:[scope,query,p.account?.identity ?? "",String(p.library.tracks.count)]) {
+            page = 1
+            songs = []
+            albums = []
+            selection = ""
+            issue = nil
+            more = false
+            busy = true
+            do { try await Task.sleep(nanoseconds:450_000_000) } catch { return }
+            selection = query.trimmingCharacters(in:.whitespacesAndNewlines)
+            version += 1
+            await search(1)
+        }
+        .task(id:page) { if page > 1 { await search(page) } }
+        .refreshable {
+            page = 1
+            version += 1
+            await search(1)
+        }
     }
 
-    func search() async {
-        issue = nil
-        songs = []
-        albums = []
+    @ViewBuilder private var online: some View {
+        if let path = Catalog.selection(selection), scope == "All" {
+            Section("Deezer") { CatalogResults(path:path,refresh:version) }
+        } else if scope == "All" && !selection.isEmpty {
+            Section("Deezer") { CatalogResults(path:"search",query:selection,refresh:version) }
+            Section("More results") {
+                ForEach(["Artists","Releases","Playlists","YouTube","Concerts","Commons"],id:\.self) { kind in
+                    NavigationLink(kind) { Discover(scope:kind,query:selection).navigationTitle(kind) }
+                }
+            }
+        } else if let kind = ["Songs":"track","Artists":"artist","Releases":"album","Playlists":"playlist"][scope] {
+            let path = selection.isEmpty ? "chart/0/" + kind + "s" : "search/" + kind
+            Section("Deezer") { CatalogResults(path:path,query:selection,refresh:version) }
+        }
+    }
+
+    func search(_ requestedPage: Int) async {
+        let term = selection
+        let ticket = version
+        let source = scope
         busy = true
+        issue = nil
+        defer { if !Task.isCancelled && ticket == version { busy = false } }
         do {
-            try await Task.sleep(nanoseconds:300_000_000)
-            let results: [Song]
+            var found: [Song] = []
             var records: [Record] = []
-            switch scope {
-            case "Albums","Concerts":
-                records = try await Record.search(query,concerts:scope == "Concerts")
-                results = []
-            case "Server": results = try await p.account?.songs(query) ?? []
-            case "Commons": results = try await Directory.commons(query)
-            default:
+            var hasMore = false
+            switch source {
+            case "Albums","Concerts","Recordings":
+                records = try await Record.search(term,concerts:source == "Concerts",page:requestedPage,recordings:source == "Recordings")
+                hasMore = !records.isEmpty
+            case "Server":
+                found = try await p.account?.songs(term,offset:(requestedPage-1)*60) ?? []
+                hasMore = !term.isEmpty && found.count == 60
+            case "Commons":
+                found = try await Directory.commons(term,offset:(requestedPage-1)*40)
+                hasMore = !found.isEmpty
+            case "Library","All":
                 let snapshot = p.library
-                let text = query
-                results = await Task.detached {
-                    snapshot.tracks.values.filter {
-                        $0.matches(text) || snapshot.lyrics[$0.id]?.localizedCaseInsensitiveContains(text) == true
-                    }.sorted { $0.title < $1.title }
-                }.value
+                if requestedPage == 1 {
+                    found = await Task.detached {
+                        snapshot.tracks.values.filter {
+                            $0.matches(term) || snapshot.lyrics[$0.id]?.localizedCaseInsensitiveContains(term) == true
+                        }.sorted { $0.title < $1.title }
+                    }.value
+                }
+                if source == "All" && !term.isEmpty && secure(term) == nil {
+                    if let account = p.account, requestedPage == 1 {
+                        let server = try? await account.songs(term)
+                        found += server ?? []
+                    }
+                    do {
+                        records = try await Record.search(term,concerts:false,page:requestedPage,recordings:true)
+                        hasMore = !records.isEmpty
+                    } catch {
+                        if !Task.isCancelled && ticket == version { issue = "Internet Archive · " + error.localizedDescription }
+                    }
+                }
+            default: return
             }
             try Task.checkCancellation()
-            songs = results
-            albums = records
-            if songs.isEmpty && albums.isEmpty && !query.isEmpty { issue = "No matches in \(scope)." }
+            guard ticket == version else { return }
+            var combined = requestedPage == 1 ? [] : songs
+            var seen = Set(combined.map(\.id))
+            combined += found.filter { seen.insert($0.id).inserted }
+            songs = combined
+            var results = requestedPage == 1 ? [] : albums
+            var ids = Set(results.map(\.id))
+            results += records.filter { ids.insert($0.id).inserted }
+            albums = results
+            more = hasMore
+            if source != "All" && songs.isEmpty && albums.isEmpty && !term.isEmpty { issue = "No matches in \(scope)." }
         } catch {
-            if Task.isCancelled { return }
-            issue = error.localizedDescription
+            if !Task.isCancelled && ticket == version {
+                issue = error.localizedDescription
+                if requestedPage > 1 { more = false }
+            }
         }
-        busy = false
     }
 }
 
@@ -316,7 +410,7 @@ struct Stations: View {
             offline = true
             do {
                 try await Task.sleep(nanoseconds:500_000_000)
-                let found = try await Directory.radio(text).filter(filter)
+                let found = try await Directory.radio(text,lossless:lossless).filter(filter)
                 try Task.checkCancellation()
                 if !found.isEmpty { stations = found; offline = false }
             } catch { /* Keep the bundled directory. */ }
