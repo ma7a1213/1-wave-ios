@@ -103,6 +103,7 @@ jobs:
           fi
           bash gradlew --stop
       - name: Build tests before starting Simulator
+        id: compile
         working-directory: ios
         run: xcodebuild build-for-testing -jobs 2 -project OneWave.xcodeproj -scheme OneWave -destination "platform=iOS Simulator,id=$PHONE" -derivedDataPath Derived
       - name: Run XCTest and XCUITest
@@ -113,6 +114,9 @@ jobs:
       - name: Export simulator screenshots
         if: always() && hashFiles('ios/Tests.xcresult/Info.plist') != ''
         run: xcrun xcresulttool export attachments --path ios/Tests.xcresult --output-path screenshots
+      - name: Verify the stream with Settings in the foreground
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: bash ios/background-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

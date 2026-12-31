@@ -8,33 +8,7 @@ final class Launch: XCTestCase {
         add(image)
     }
 
-    func testBackgroundStream() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["TEST_ARCHIVE_RECORD"] = "loc-jukebox-5261-the-stars-and-stripes-forever"
-        app.launch()
-        defer { app.terminate() }
-        let track = app.buttons["mini-track"]
-        func seconds() -> Int {
-            guard let text = track.value as? String, let first = text.split(separator:" ").first else { return -1 }
-            return Int(first) ?? -1
-        }
-        guard track.waitForExistence(timeout:75) else { XCTFail("Stream not loaded"); return }
-        for _ in 0..<60 {
-            if seconds() >= 3 { break }
-            Thread.sleep(forTimeInterval:1)
-        }
-        let before = seconds()
-        XCTAssertGreaterThanOrEqual(before,3)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.state == .runningBackground || app.state == .runningBackgroundSuspended)
-        Thread.sleep(forTimeInterval:10)
-        app.activate()
-        let after = seconds()
-        print("BACKGROUND|\(before)|\(after)")
-        capture("Returned from background")
-        XCTAssertGreaterThanOrEqual(after-before,8)
-    }
-
+    // Background playback is measured independently by ios/background-test.sh.
     func testSearchInterface() throws {
         let app = XCUIApplication()
         app.launch()
