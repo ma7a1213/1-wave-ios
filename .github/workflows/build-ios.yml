@@ -6,7 +6,7 @@ on:
         description: Standard macOS host
         type: choice
         options: [macos-26, macos-26-intel, macos-latest]
-        default: macos-26
+        default: macos-26-intel
       simulator_only:
         description: Retest the simulator without repackaging the device app
         type: boolean
@@ -70,6 +70,25 @@ jobs:
           path: |
             ios/1-Wave-iOS.ipa
             ios/1-Wave-iOS.ipa.sha256
+  simulator:
+    runs-on: ${{ inputs.host || 'macos-26-intel' }}
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Configure Xcode and generate project
+        run: |
+          xcodebuild -version
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          ditto -x -k "$RUNNER_TEMP/xcodegen.zip" "$RUNNER_TEMP/generator"
+          export PATH="$RUNNER_TEMP/generator/xcodegen/bin:$PATH"
+          bash ios/prepare.sh
       - name: Select iPhone simulator
         run: |
           phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in reversed(list(json.load(sys.stdin)["devices"].values())) for d in group if d["name"].startswith("iPhone")))')
@@ -101,7 +120,7 @@ jobs:
           path: screenshots/
   release:
     if: inputs.publish && !inputs.simulator_only && github.ref == 'refs/heads/main'
-    needs: [core, build]
+    needs: [core, build, simulator]
     runs-on: ubuntu-latest
     permissions:
       contents: write

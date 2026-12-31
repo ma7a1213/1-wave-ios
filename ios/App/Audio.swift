@@ -95,6 +95,7 @@ final class Player: NSObject, ObservableObject {
     private var failedToken: NSObjectProtocol?
     private var generation = 0
     private var resume = false
+    private var recoveredAt: Date?
     private var stalledSince: Date?
     private var attempts = 0
     var streamIsAdvancing: Bool {
@@ -258,7 +259,7 @@ final class Player: NSObject, ObservableObject {
         itemObserver = item.observe(\.status, options:[.initial,.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
                 guard let self, self.generation == ticket else { return }
-                if item.status == .failed { self.retry() }
+                if item.status == .failed { self.recoverStream() }
                 if item.duration.seconds.isFinite {
                     self.duration = item.duration.seconds
                     self.nowPlaying()
@@ -275,18 +276,20 @@ final class Player: NSObject, ObservableObject {
         failedToken = center.addObserver(forName:.AVPlayerItemFailedToPlayToEndTime, object:item, queue:.main) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.generation == ticket else { return }
-                self.retry()
+                self.recoverStream()
             }
         }
     }
 
-    private func retry() {
+    func recoverStream() {
         guard playing, pending == nil else { return }
         guard attempts < 3, let active, local(active) == nil else {
             stop()
             error = "Playback failed. Check the source or connection and tap Play to retry."
             return
         }
+        stream.pause()
+        recoveredAt = nil
         attempts += 1
         buffering = true
         pending = Task {
@@ -426,11 +429,14 @@ final class Player: NSObject, ObservableObject {
         buffering = pending != nil || (deck == nil && !streamIsAdvancing)
         if buffering {
             if stalledSince == nil { stalledSince = now }
-            if let since = stalledSince, now.timeIntervalSince(since) > 20 { retry() }
+            if let since = stalledSince, now.timeIntervalSince(since) > 20 { recoverStream() }
             return
         }
         stalledSince = nil
-        if attempts > 0 && library.position > 5 { attempts = 0 }
+        if attempts > 0 {
+            if recoveredAt == nil { recoveredAt = now }
+            if let recoveredAt, now.timeIntervalSince(recoveredAt) > 8 { attempts = 0 }
+        }
         let seconds = deck?.time ?? stream.currentTime().seconds
         if seconds.isFinite && seconds >= 0 { library.position = seconds }
         if let end = abEnd, seconds >= end { seek(abStart ?? 0); return }

@@ -32,7 +32,19 @@ struct OneWaveApp: App {
             .font(font == "Device font" ? .body : .custom(font,size:17,relativeTo:.body))
             .tint(Color(hex:palette[accent] ?? 0xD12A82))
             .preferredColorScheme(theme == "System" ? nil : ["Dark","Black"].contains(theme) ? .dark : .light)
-            .task { await player.start() }
+            .task {
+                await player.start()
+                #if DEBUG && targetEnvironment(simulator)
+                if let id = ProcessInfo.processInfo.environment["TEST_ARCHIVE_RECORD"] {
+                    do {
+                        let songs = try await Record(id:id,title:id,artist:"").songs()
+                        if let song = songs.first(where:{ $0.licence == "Public domain" }) {
+                            player.play([song])
+                        }
+                    } catch { player.error = error.localizedDescription }
+                }
+                #endif
+            }
             .onChange(of:scene) { if $0 != .active { player.save() } }
             .alert("1-Wave", isPresented:Binding(get:{ player.error != nil && !full },set:{ if !$0 { player.error = nil } })) {
                 Button("OK") { player.error = nil }
@@ -57,6 +69,8 @@ struct OneWaveApp: App {
                             Caption(song:song)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
+                    .accessibilityIdentifier("mini-track")
+                    .accessibilityValue(Text(String(Int(player.library.position)) + " seconds"))
                     Heart(song:song)
                     PlayButton()
                     Button { player.advance() } label: { Image(systemName:"forward.end.fill").frame(width:40,height:44) }

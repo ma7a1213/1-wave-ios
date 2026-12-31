@@ -211,7 +211,7 @@ struct YouTubeSettings: View {
                     }
                 }
             } footer: {
-                Text("Your key enables public YouTube music video, channel and playlist searches. Playback opens YouTube Music. The key stays in Keychain.")
+                Text("Your key enables public YouTube music video, channel and playlist searches. Videos use YouTube’s player. Channels and playlists open YouTube Music. The key stays in Keychain.")
             }
             Link("Google API credentials",destination:URL(string:"https://console.cloud.google.com/apis/credentials")!)
         }.navigationTitle("YouTube")

@@ -22,7 +22,7 @@ func secure(_ string: String) -> URL? {
 
 func endpoint(_ base: String, _ query: [String: String]) throws -> URL {
     guard var parts = URLComponents(string: base) else { throw URLError(.badURL) }
-    parts.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+    if !query.isEmpty { parts.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name:$0.key,value:$0.value) } }
     parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
     guard let url = secure(parts.string ?? "") else { throw URLError(.badURL) }
     return url

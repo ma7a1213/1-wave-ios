@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 struct CatalogRow: View {
     let item: Listing
@@ -118,6 +119,7 @@ struct CatalogShelf: View {
     @State private var issue: String?
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
+            if !items.isEmpty || path != "editorial/0/releases" {
             HStack {
                 Text(title).font(.title2.bold())
                 Spacer()
@@ -140,7 +142,8 @@ struct CatalogShelf: View {
                     }
                 }
             }
-        }.task(id:"\(path)-\(refresh)") {
+            }
+        }.frame(minHeight:1).task(id:"\(path)-\(refresh)") {
             issue = nil
             do {
                 let page = try await Catalog.shared.page(path,refresh:refresh > 0)
@@ -152,7 +155,34 @@ struct CatalogShelf: View {
     }
 }
 
+// Keep the official, visible player and all provider controls in the foreground.
+private struct YouTubePlayer: UIViewRepresentable {
+    let videoID: String
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = .all
+        configuration.websiteDataStore = .nonPersistent()
+        let view = WKWebView(frame:.zero,configuration:configuration)
+        guard let address = secure("https://www.youtube-nocookie.com/embed/" + videoID + "?playsinline=1"),
+              let identifier = Bundle.main.bundleIdentifier else { return view }
+        var request = URLRequest(url:address)
+        request.setValue("https://" + identifier.lowercased() + "/",forHTTPHeaderField:"Referer")
+        view.load(request)
+        return view
+    }
+
+    func updateUIView(_ uiView: WKWebView,context: Context) {}
+    static func dismantleUIView(_ uiView: WKWebView,coordinator: ()) {
+        uiView.stopLoading()
+        uiView.pauseAllMediaPlayback()
+    }
+}
+
 struct YouTubeResults: View {
+    @EnvironmentObject var player: Player
+    @State private var selected: YouTube.Result?
     let query: String
     @State private var kind = "video"
     @State private var items: [YouTube.Result] = []
@@ -175,8 +205,7 @@ struct YouTubeResults: View {
                 }.onChange(of:kind) { _ in token = nil }
             }
             ForEach(items) { result in
-                Link(destination:result.page) {
-                    HStack {
+                let row = HStack {
                         AsyncImage(url:result.image) { image in image.resizable().scaledToFill() }
                             placeholder: { Color.secondary.opacity(0.1) }
                             .frame(width:66,height:48).clipped()
@@ -185,11 +214,28 @@ struct YouTubeResults: View {
                             Text(result.author).font(.caption)
                         }
                     }
-                }
+                if query.isEmpty || kind == "video" {
+                    Button {
+                        if player.playing { player.pause() }
+                        selected = result
+                    } label: { row }
+                } else { Link(destination:result.page) { row } }
             }
             if busy { ProgressView() }
             if let issue { Text(issue) }
             if let next, !busy { Button("Show more") { token = next } }
+        }
+        .sheet(item:$selected) { result in
+            NavigationStack {
+                VStack(spacing:16) {
+                    YouTubePlayer(videoID:result.id).aspectRatio(16/9,contentMode:.fit)
+                    Text(result.title).font(.headline).multilineTextAlignment(.center)
+                    Link("Open in YouTube Music",destination:result.page)
+                    Spacer()
+                }
+                .navigationTitle("YouTube").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { selected = nil } }
+            }
         }
         .task(id:[kind,token ?? "",query]) {
             if token == nil { items = []; next = nil }

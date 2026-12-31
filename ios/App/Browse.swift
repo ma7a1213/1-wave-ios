@@ -72,11 +72,11 @@ struct Home: View {
                 ArtistShelf()
                 if !p.library.history.isEmpty { RecentShelf() }
                 CatalogShelf(title:"Trending on Deezer",path:"chart/0/tracks",refresh:revision)
-                CatalogShelf(title:"New releases",path:"editorial/0/releases",refresh:revision)
+                CatalogShelf(title:"New releases · Deezer",path:"editorial/0/releases",refresh:revision)
                 if UInt64(lastArtist) != nil {
                     CatalogShelf(title:"Similar artists",path:"artist/" + lastArtist + "/related",refresh:revision)
                 }
-                Text("New open releases").font(.title2.bold())
+                Text("New releases · Internet Archive").font(.title2.bold())
                 if let issue { Text(issue).foregroundStyle(.secondary); Button("Try again") { Task { await refresh() } } }
                 else if records.isEmpty { ProgressView() }
                 else {
@@ -259,11 +259,11 @@ struct Discover: View {
                     NavigationLink("Server albums and playlists") { ServerBrowser(account:account) }
                 } else { NavigationLink("Connect Navidrome or Subsonic") { ServerView() } }
             }
-            if scope == "YouTube" { YouTubeResults(query:selection).id(version) }
+            if scope == "YouTube" && !busy { YouTubeResults(query:selection).id(version) }
             if !songs.isEmpty { Section(scope == "All" ? "Your music" : scope) { Tracks(songs:songs) } }
             if let issue { Text(issue).foregroundStyle(.secondary) }
             if busy { ProgressView() }
-            online.id(version)
+            if !selection.isEmpty || !busy { online.id(version) }
             if !albums.isEmpty {
                 Section("Internet Archive") {
                     ForEach(albums) { record in
