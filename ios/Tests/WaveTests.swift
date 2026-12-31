@@ -36,6 +36,17 @@ final class WaveTests: XCTestCase {
         XCTAssertThrowsError(try Transfer.delimited("bad,input",name:"test"))
     }
 
+    func testStudioBypass() {
+        var library = Library()
+        library.studio.balance = 0.5
+        let song = Song(id:"local",title:"Audio",artist:"Artist",source:.files,quality:"FLAC")
+        XCTAssertTrue(library.effects(for:song))
+        library.studio.bypassLossless = true
+        XCTAssertFalse(library.effects(for:song))
+        library.studio.frequency[0] = -20
+        XCTAssertFalse(library.studio.valid)
+    }
+
     func testAuth() throws {
         let account = Account(address:"https://example.org/media", user:"a+b", password:"never-in-URL")
         let url = try account.url("stream", ["id":"abc&123"])

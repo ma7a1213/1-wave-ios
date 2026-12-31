@@ -149,7 +149,31 @@ struct Failure: LocalizedError {
     init(_ message: String) { errorDescription = message }
 }
 
+struct StudioOptions: Codable {
+    var frequency: [Float] = [31,62,125,250,500,1000,2000,4000,8000,16000]
+    var bandwidth = Array(repeating:Float(1),count:10)
+    var balance: Float = 0
+    var bypassLossless = false
+
+    var valid: Bool {
+        frequency.count == 10 && bandwidth.count == 10 &&
+        frequency.allSatisfy({ (20...20000).contains($0) }) &&
+        bandwidth.allSatisfy({ (0.1...5).contains($0) }) && (-1...1).contains(balance)
+    }
+}
+
 struct Library: Codable {
+    var custom: StudioOptions?
+    var studio: StudioOptions {
+        get { custom ?? StudioOptions() }
+        set { custom = newValue }
+    }
+
+    func effects(for song: Song) -> Bool {
+        let quality = song.quality.lowercased()
+        if studio.bypassLossless && ["flac","alac","aiff","wav"].contains(where:{ quality.contains($0) }) { return false }
+        return eq.contains { $0 != 0 } || pitch != 0 || reverb != 0 || fade > 0 || studio.balance != 0
+    }
     var tracks: [String: Song] = [:]
     var files: [String: String] = [:]
     var lyrics: [String: String] = [:]

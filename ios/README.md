@@ -25,6 +25,8 @@ bash ios/package.sh
 
 The build uses Gradle’s checked-in wrapper, Kotlin Multiplatform 2.4.21 and Apple SDK frameworks. The static WaveCore framework compiles the original Kotlin preset and licence rules along with the timed lyric parser. Native extraction checks for the expected upstream declarations before writing build output. The original shared source set imports JVM-specific file, network, serialization and concurrency APIs. Android Media3, desktop FFmpeg, Android storage, Compose and JVM network clients are outside the iOS target. SwiftUI, AVFoundation, MediaPlayer, Files, Keychain and URLSession handle their respective platform functions. The Swift dependency resolution step currently has no external packages.
 
+On an Intel runner with the pinned Kotlin version, substitute linkDebugFrameworkIosX64 for the simulator task. The iPhone target always uses iosArm64.
+
 The preparation step expands the upstream radio database and regenerates the checked-in project. The package script builds Release for generic iOS and validates the unsigned Payload before hashing. The app declares audio background mode in Info.plist. Ordinary playback uses no special signed capability. For a development-signed install, choose your team and bundle ID under Signing & Capabilities in Xcode, select your iPhone and run. Use Archive and Xcode distribution for a signed export with a suitable profile. Keep signing material out of Git.
 
 [Build iOS](https://github.com/ma7a1213/1-wave-ios/actions/workflows/build-ios.yml) accepts manual runs. Download the 1-Wave-iOS artifact from a successful run. On main, selecting publish creates a prerelease after both test jobs pass. The app and checksum are inside the artifact ZIP.

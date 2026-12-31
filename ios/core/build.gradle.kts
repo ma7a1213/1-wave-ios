@@ -23,7 +23,8 @@ val extractCommon by tasks.registering {
 kotlin {
     jvm()
     if (System.getProperty("os.name").startsWith("Mac")) {
-        listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        val simulator = if (System.getProperty("os.arch") == "x86_64") iosX64() else iosSimulatorArm64()
+        listOf(iosArm64(), simulator).forEach {
             it.binaries.framework {
                 baseName = "WaveCore"
                 isStatic = true

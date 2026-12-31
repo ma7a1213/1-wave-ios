@@ -376,6 +376,10 @@ struct Studio: View {
                 }
             }
             Section("Files and downloads") {
+                Toggle("Bypass effects for lossless files",isOn:$p.library.studio.bypassLossless)
+                    .onChange(of:p.library.studio.bypassLossless) { _ in p.applySound() }
+                Text("Balance · \(Int(p.library.studio.balance*100))")
+                Slider(value:$p.library.studio.balance,in:-1...1,step:0.05) { editing in if !editing { p.applySound() } }
                 Text("Crossfade · \(Int(p.library.fade)) s")
                 Slider(value:$p.library.fade,in:0...12,step:1) { done in if !done { p.applySound() } }
                 Text("Pitch · \(Int(p.library.pitch)) cents")
@@ -384,9 +388,12 @@ struct Studio: View {
                 Slider(value:$p.library.reverb,in:0...80) { done in if !done { p.applySound() } }
             }
             Section("Equaliser · Files and downloads") {
+                NavigationLink("Parametric equaliser") { Parametric() }
                 Menu("Presets") {
                     ForEach(music.presets(),id:\.self) { name in
                         Button(name) {
+                            p.library.studio.frequency = StudioOptions().frequency
+                            p.library.studio.bandwidth = StudioOptions().bandwidth
                             p.library.eq = bands.indices.map { music.gain(preset:name,band:Int32($0)) }
                             p.applySound()
                         }
@@ -394,12 +401,13 @@ struct Studio: View {
                 }
                 ForEach(bands.indices,id:\.self) { i in
                     HStack {
-                        Text(bands[i]).frame(width:45)
+                        Text("\(Int(p.library.studio.frequency[i]))").font(.caption).frame(width:45)
                         Slider(value:$p.library.eq[i],in:-12...12,step:0.5) { done in if !done { p.applySound() } }
                         Text("\(p.library.eq[i],specifier:"%.1f")").font(.caption.monospacedDigit())
                     }
                 }
                 Button("Reset sound") {
+                    p.library.custom = nil
                     p.library.eq = Array(repeating:0,count:10)
                     p.library.rate = 1
                     p.library.reverb = 0
@@ -412,7 +420,29 @@ struct Studio: View {
     }
 }
 
+struct Parametric: View {
+    @EnvironmentObject var p: Player
+    var body: some View {
+        Form {
+            ForEach(0..<10,id:\.self) { i in
+                Section("Band \(i+1)") {
+                    Text("Frequency · \(Int(p.library.studio.frequency[i])) Hz")
+                    Slider(value:Binding(
+                        get:{ log2(p.library.studio.frequency[i]) },
+                        set:{ p.library.studio.frequency[i] = min(20000,max(20,exp2($0))) }
+                    ),in:log2(Float(20))...log2(Float(20000))) { editing in if !editing { p.applySound() } }
+                    Text("Width · \(p.library.studio.bandwidth[i],specifier:"%.1f") octaves")
+                    Slider(value:$p.library.studio.bandwidth[i],in:0.1...5,step:0.1) { editing in if !editing { p.applySound() } }
+                    Text("Gain · \(p.library.eq[i],specifier:"%.1f") dB")
+                    Slider(value:$p.library.eq[i],in:-12...12,step:0.5) { editing in if !editing { p.applySound() } }
+                }
+            }
+        }.navigationTitle("Parametric EQ")
+    }
+}
+
 struct LibraryBackup: Codable {
+    let custom: StudioOptions?
     let format: String
     let favorites: Transfer
     let history: Transfer
@@ -424,6 +454,7 @@ struct LibraryBackup: Codable {
     let fade: Double
 
     init(_ library: Library) {
+        custom = library.custom
         format = "1-wave/ios-library/1"
         favorites = Transfer(Playlist(name:"Liked",songs:library.favorites),library:library)
         history = Transfer(Playlist(name:"History",songs:library.history),library:library)
@@ -436,7 +467,7 @@ struct LibraryBackup: Codable {
     }
 
     func restore(into library: inout Library) throws -> Int {
-        guard format == "1-wave/ios-library/1", eq.count == 10, eq.allSatisfy({ (-12...12).contains($0) }),
+        guard custom?.valid != false, format == "1-wave/ios-library/1", eq.count == 10, eq.allSatisfy({ (-12...12).contains($0) }),
               (0.5...2).contains(rate), (-1200...1200).contains(pitch), (0...80).contains(room), (0...12).contains(fade),
               playlists.count <= 500 else { throw Failure("Invalid library backup.") }
         var missed = 0
@@ -457,6 +488,7 @@ struct LibraryBackup: Codable {
         library.favorites += ids(favorites).filter { liked.insert($0).inserted }
         var played = Set(library.history)
         library.history += ids(history).filter { played.insert($0).inserted }
+        library.custom = custom
         library.eq = eq
         library.rate = rate
         library.pitch = pitch

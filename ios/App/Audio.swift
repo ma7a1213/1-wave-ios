@@ -25,11 +25,12 @@ final class LocalDeck {
     }
 
     func configure(_ state: Library) {
-        let frequencies: [Float] = [31,62,125,250,500,1000,2000,4000,8000,16000]
+        let options = state.studio
+        node.pan = options.balance
         for (i, band) in eq.bands.enumerated() {
             band.filterType = .parametric
-            band.frequency = frequencies[i]
-            band.bandwidth = 1
+            band.frequency = min(options.frequency[i],Float(file.processingFormat.sampleRate)*0.48)
+            band.bandwidth = options.bandwidth[i]
             band.gain = state.eq[i]
             band.bypass = band.gain == 0
         }
@@ -221,7 +222,7 @@ final class Player: NSObject, ObservableObject {
         do {
             try activate()
             let location = try url(song)
-            let studio = library.eq.contains { $0 != 0 } || library.pitch != 0 || library.reverb != 0 || library.fade > 0
+            let studio = library.effects(for:song)
             if location.isFileURL && studio {
                 let player = try LocalDeck(location, library)
                 deck = player
@@ -295,8 +296,8 @@ final class Player: NSObject, ObservableObject {
         preloadedID = nil
         let index = library.index + 1
         guard let item = stream.currentItem, library.loop != 1, library.queue.indices.contains(index),
-              let song = library.tracks[library.queue[index]], let url = local(song), library.fade == 0,
-              library.eq.allSatisfy({ $0 == 0 }), library.pitch == 0, library.reverb == 0 else { return }
+              let song = library.tracks[library.queue[index]], let url = local(song),
+              !library.effects(for:song) else { return }
         let next = AVPlayerItem(url:url)
         guard stream.canInsert(next, after:item) else { return }
         preloadedID = song.id
@@ -348,11 +349,13 @@ final class Player: NSObject, ObservableObject {
 
     func applySound() {
         if let deck {
-            if library.eq.allSatisfy({ $0 == 0 }) && library.fade == 0 && library.reverb == 0 && library.pitch == 0 {
+            if let active, !library.effects(for:active) {
                 load(autoplay:playing)
             } else { deck.configure(library) }
         }
-        else if let active, local(active) != nil, stream.currentItem != nil { load(autoplay:playing) }
+        else if let active, local(active) != nil, stream.currentItem != nil, library.effects(for:active) {
+            load(autoplay:playing)
+        } else { preload() }
         if playing && stream.currentItem != nil { stream.rate = active?.source == .radio ? 1 : library.rate }
         save()
     }
@@ -374,7 +377,7 @@ final class Player: NSObject, ObservableObject {
             if let deck {
                 if !deck.engine.isRunning { try deck.engine.start() }
                 deck.node.play()
-                try tail?.engine.start()
+                if let tail, !tail.engine.isRunning { try tail.engine.start() }
                 tail?.node.play()
             } else { stream.playImmediately(atRate: active?.source == .radio ? 1 : library.rate) }
             playing = true
@@ -441,7 +444,8 @@ final class Player: NSObject, ObservableObject {
         let remaining = duration - seconds
         if deck != nil, tail == nil, library.loop != 1, library.fade > 0, remaining > 0,
            remaining <= min(library.fade, duration/2), library.queue.indices.contains(next),
-           library.files[library.queue[next]] != nil { select(next, overlap:remaining) }
+           library.files[library.queue[next]] != nil, let target = library.tracks[library.queue[next]],
+           library.effects(for:target) { select(next, overlap:remaining) }
     }
 
     private func updateLine(_ song: Song, seconds: Double) {

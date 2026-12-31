@@ -2,6 +2,11 @@ name: 1-Wave iOS
 on:
   workflow_dispatch:
     inputs:
+      host:
+        description: Standard macOS host
+        type: choice
+        options: [macos-26, macos-26-intel, macos-latest]
+        default: macos-26
       publish:
         description: Publish a community prerelease after tests
         type: boolean
@@ -11,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.sha }}
+  group: ios-${{ github.sha }}-${{ inputs.host || 'macos-26' }}
   cancel-in-progress: false
 jobs:
   core:
@@ -26,7 +31,7 @@ jobs:
           java-version: '21'
       - run: bash gradlew -p ios/core jvmTest
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.host || 'macos-26' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +64,13 @@ jobs:
           phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in reversed(list(json.load(sys.stdin)["devices"].values())) for d in group if d["name"].startswith("iPhone")))')
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           xcrun simctl boot "$phone"
-      - run: bash gradlew -p ios/core linkDebugFrameworkIosSimulatorArm64
+      - name: Build simulator framework
+        run: |
+          if [[ "$(uname -m)" == arm64 ]]; then
+            bash gradlew -p ios/core linkDebugFrameworkIosSimulatorArm64
+          else
+            bash gradlew -p ios/core linkDebugFrameworkIosX64
+          fi
       - name: Run XCTest and XCUITest
         timeout-minutes: 12
         working-directory: ios

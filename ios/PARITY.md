@@ -20,12 +20,12 @@ Baseline [279afd3](https://github.com/xskysharma/1-wave/tree/279afd366341b9064d1
 | Up next, queued songs, repeat, shuffle, sleep, practice A–B | Player, UpNext | Implemented. Queue, reorder, delete, next, append, loop one/all, shuffle, timers and practice markers. |
 | Lyrics, alternate scripts, translation, cards | LyricsView, WaveCore | Partial. LRC and plain text imports, structured server lyrics, seek, find timed lines, transliteration, timing and size. System translation sheet on supported iOS versions via long press. No automatic bilingual feed, word karaoke or lyric image cards. |
 | FLAC, MP3, AAC, ALAC, WAV, AIFF, other codecs | AVFoundation | Partial. Depends on OS decoder, container, stream and route. No bundled FFmpeg, exclusive hardware rate control or verified bit-perfect DAC path. |
-| Studio, crossfade, gapless, automix | LocalDeck and AVQueuePlayer | Partial. Local ten-band EQ, upstream presets, preamp, pitch, reverb, speed and overlap. Next local track can preload without Studio effects. Sample continuity unmeasured. No beat alignment, parametric editor, AutoEQ catalogue, vocal isolation, silence removal or LUFS matching. |
+| Studio, crossfade, gapless, automix | LocalDeck and AVQueuePlayer | Partial. Local ten-band EQ, upstream presets, preamp, pitch, reverb, speed and overlap. Next local track can preload without Studio effects. Sample continuity unmeasured. No beat alignment, AutoEQ catalogue, vocal isolation, silence removal or LUFS matching. |
 | Background, interruptions, media keys and accessories | AVAudioSession, MPRemoteCommandCenter | Implemented in code. Physical testing pending. AirPlay via route picker. Google Cast, Android Auto, desktop media integrations and Android widgets absent. |
 | Offline manager | Storage.swift | Partial. Progress, cancel, retry, removal, byte count, Wi-Fi restriction, auto-save liked tracks when permitted. Foreground tasks may stop on suspension. Missing resumable transfers, embedded tags and alternate download locations. |
 | In numbers, Rotation, history and personalization | Numbers | Partial. Recent songs, plays and daily listening duration. No longer-period graphs, taste training, artist rankings, ListenBrainz or rotation recommendations. |
-| Backup, handoff, sync and updates | Playlist export and releases | Partial. No full backup restore, QR transfer, in-app binary updater or account sync. |
-| About and Licences | About, repository, app bundle | Partial. Community credit, code and GPL links, bundled font notices. No full component browser. |
+| Backup, handoff, sync and updates | Playlist export and releases | Partial. Library metadata and audio preference backup. No media backup, QR transfer, in-app binary updater or account sync. |
+| About and Licences | About, repository, app bundle | Partial. Community credit, code and GPL links, bundled font notices. Bundled component notices. |
 | Android TV remote, desktop shortcuts, window state, SMTC, MPRIS, Linux packages | Existing upstream targets | Platform-specific. Preserved in the fork. No changes to those targets. |
 
 ## Settings audit
@@ -65,7 +65,7 @@ Each row below corresponds to an entry in the upstream settings search map. Some
 | Sound | Streaming on Wi-Fi | Missing |
 | Sound | Streaming on mobile data | Missing |
 | Sound | Skip talking in music videos | Missing |
-| Sound | Equaliser | Implemented · Local ten-band EQ and presets |
+| Sound | Equaliser | Implemented · Local ten-band and parametric EQ with presets |
 | Sound | Bass, clarity and warmth | Partial · EQ presets |
 | Sound | Tune to my headphones | Missing |
 | Sound | Same loudness for every song | Missing |
@@ -75,8 +75,8 @@ Each row below corresponds to an entry in the upstream settings search map. Some
 | Sound | Skip silence | Missing |
 | Sound | Endless music | Missing |
 | Sound | Endless after playlists too | Missing |
-| Sound | Balance and mono | Missing |
-| Sound | Leave lossless untouched | Partial · AVFoundation without effects at default settings |
+| Sound | Balance and mono | Partial · Local stereo balance |
+| Sound | Leave lossless untouched | Partial · Bypass Studio for recognized lossless formats |
 | Sound | Exact sound to a USB DAC | Partial · System audio route only |
 | Car | Detect Bluetooth car audio | Missing |
 | Car | Manual car mode | Missing |
