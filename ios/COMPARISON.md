@@ -32,3 +32,13 @@ Both clients queried the same 24 titles. The reference resolved 24 and iOS resol
 | Elton John Rocket Man | 1144863 | Rocket Man (I Think It's Going To Be A Long, Long Time) | Elton John | Honky Chateau |
 | Sia Chandelier | 99625792 | Chandelier | Sia | 1000 Forms Of Fear (Deluxe Version) |
 | Linkin Park Numb | 14629005 | Numb | Linkin Park | Meteora |
+
+## Reproduce the Android comparison
+
+The successful [Android comparison workflow](https://github.com/ma7a1213/1-wave-ios/blob/b97fc59/.github/workflows/android-catalog.yml) staged the harness in a disposable checkout. With the Android SDK and JDK 21 installed, run these commands from the root of a fresh checkout at that revision.
+
+```sh
+mkdir -p android/src/test/kotlin
+cp ios/Comparison/CatalogReference.kt android/src/test/kotlin/
+bash gradlew --no-daemon --max-workers=2 -Pabi=x86_64 :android:testPhoneDebugUnitTest --tests app.bbmplay.CatalogReference
+```
