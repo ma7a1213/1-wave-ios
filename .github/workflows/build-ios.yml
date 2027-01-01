@@ -59,7 +59,11 @@ jobs:
           name: Xcode-project
           path: ios/OneWave.xcodeproj
       - if: ${{ !inputs.simulator_only }}
-        run: bash gradlew -p ios/core linkReleaseFrameworkIosArm64
+        run: |
+          bash gradlew -p ios/core linkReleaseFrameworkIosArm64 || {
+            sleep 15
+            bash gradlew -p ios/core --refresh-dependencies linkReleaseFrameworkIosArm64
+          }
       - if: ${{ !inputs.simulator_only }}
         run: bash ios/package.sh
       - uses: actions/upload-artifact@v4
@@ -97,10 +101,14 @@ jobs:
       - name: Build simulator framework
         run: |
           if [[ "$(uname -m)" == arm64 ]]; then
-            bash gradlew -p ios/core linkDebugFrameworkIosSimulatorArm64
+            task=linkDebugFrameworkIosSimulatorArm64
           else
-            bash gradlew -p ios/core linkDebugFrameworkIosX64
+            task=linkDebugFrameworkIosX64
           fi
+          bash gradlew -p ios/core "$task" || {
+            sleep 15
+            bash gradlew -p ios/core --refresh-dependencies "$task"
+          }
           bash gradlew --stop
       - name: Build tests before starting Simulator
         id: compile

@@ -1,5 +1,5 @@
 plugins { kotlin("multiplatform") version "2.4.21" }
-repositories { mavenCentral() }
+repositories { maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral() }
 
 // Reuse the pure Kotlin portions without bringing the JVM audio and network stacks into Native.
 val generated = layout.buildDirectory.dir("generated/wave")
