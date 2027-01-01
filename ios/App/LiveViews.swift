@@ -213,7 +213,7 @@ enum EmbedStatus: Equatable {
     static func failure(_ code: Int) -> EmbedStatus {
         switch code {
         case 100: return .failed("This video is private or unavailable.")
-        case 101, 150: return .failed("The owner only allows playback on YouTube.")
+        case 101, 150: return .failed("YouTube couldn’t play this here. Tap Watch on YouTube below and sign in on the official page if asked.")
         case 153: return .failed("YouTube couldn’t verify the player identity. Try the official page.")
         default: return .failed("YouTube couldn’t load this video. Try again or use the official page.")
         }

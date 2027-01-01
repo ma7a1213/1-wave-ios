@@ -7,6 +7,10 @@ on:
         type: choice
         options: [macos-26, macos-26-intel, macos-latest]
         default: macos-26-intel
+      device_only:
+        description: Build an unsigned device artifact only, with no automated release
+        type: boolean
+        default: false
       simulator_only:
         description: Retest the simulator without repackaging the device app
         type: boolean
@@ -75,6 +79,7 @@ jobs:
             ios/1-Wave-iOS.ipa
             ios/1-Wave-iOS.ipa.sha256
   simulator:
+    if: ${{ !inputs.device_only }}
     runs-on: ${{ inputs.host || 'macos-26-intel' }}
     timeout-minutes: 65
     steps:
@@ -131,7 +136,7 @@ jobs:
           name: Simulator
           path: screenshots/
   release:
-    if: inputs.publish && !inputs.simulator_only && github.ref == 'refs/heads/main'
+    if: inputs.publish && !inputs.device_only && !inputs.simulator_only && github.ref == 'refs/heads/main'
     needs: [core, build, simulator]
     runs-on: ubuntu-latest
     permissions:
