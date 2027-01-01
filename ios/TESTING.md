@@ -1,5 +1,17 @@
 # Verification record
 
+## Track playback in 1.3.0 beta 22
+
+[Device package build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53133943649/job/164536461346) · [Simulator](https://github.com/ma7a1213/1-wave-ios/actions/runs/53133943649/job/164536461375) · [Metadata results](Verification/MatchReport.md) · [How to play](CATALOG.md)
+
+Build 5 from `5fca73b` passed the shared core tests and the unsigned ARM64 iPhoneOS package checks on macOS and Windows. The IPA targets iOS 16 or later and contains the Music permission description, application queue player, Apple lookup, Deezer widget and YouTube IFrame API controls. The two short JavaScript commands were checked in the compiled ARM64 move instructions. The IDs of the test song were absent from the release binary.
+
+* Size 4,119,463 bytes
+* SHA-256 `39176d41219b5cf4ff309be67e641f3a674c6e5d71852c5fbf50f8dcaf7ffaba`
+
+The external metadata check matched 21 of 25 searches including the original 82-second MONTAGEM PERIGOSA by KVRXD. This establishes catalog identity only. Physical iPhone re-signing, Music library access, subscriber playback and Deezer preview playback have not been verified.
+
+
 ## YouTube integration in 1.2.0 beta 21
 
 [Public IPA](https://github.com/ma7a1213/1-wave-ios/releases/download/ios-1.2.0-beta.21/1-Wave-iOS.ipa) · [Device build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53132213682/job/164531116184) · [Beta 20 simulator logs](https://github.com/ma7a1213/1-wave-ios/actions/runs/53128400306/job/164519129103) · [How to search](CATALOG.md)

@@ -39,6 +39,7 @@
 		75C7BD3282A9AF29B0077852 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = FFDBBB3FF836B1A1E45DF1CA /* LICENSE */; };
 		7C41552F5F067CD8399BECC8 /* plusjakartasans_600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 689CA6339936D4409DE0D4B7 /* plusjakartasans_600.ttf */; };
 		7E691D992F4FD17712626190 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE4EB5FA5580EEBEFB2B432E /* Catalog.swift */; };
+		7EB26F357705797C4EDB6142 /* MusicLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9ED63C276D74FDD825ABA3B /* MusicLookup.swift */; };
 		89D9E88B445671E5B348488F /* jetbrainsmono_400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EE063C20B2DBEABD4CE8CD2A /* jetbrainsmono_400.ttf */; };
 		8C5916293F8EC7DF2B4B01B8 /* Inter-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C968DC177945FCB44285B721 /* Inter-OFL.txt */; };
 		929E45F9D8D17CC0637B347A /* dmsans_400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 051DDEB16839D482B896098A /* dmsans_400.ttf */; };
@@ -148,6 +149,7 @@
 		B15FF08599DA3865CF6C034A /* outfit_800.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = outfit_800.ttf; sourceTree = "<group>"; };
 		B1CFE2A9D4CD5F6C4BC90C09 /* WaveUI.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WaveUI.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B35B7008117AD12C9EAC2D21 /* jetbrainsmono_700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = jetbrainsmono_700.ttf; sourceTree = "<group>"; };
+		B9ED63C276D74FDD825ABA3B /* MusicLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLookup.swift; sourceTree = "<group>"; };
 		BABFF63FF9753C704E9BAF36 /* plusjakartasans_400.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = plusjakartasans_400.ttf; sourceTree = "<group>"; };
 		BB49CC5C074F1214C12ABBA4 /* Literata-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Literata-OFL.txt"; sourceTree = "<group>"; };
 		C7E82A320CFF038D8D56AED9 /* Manrope-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Manrope-OFL.txt"; sourceTree = "<group>"; };
@@ -310,6 +312,7 @@
 				8394AC11A17F2C29F9139F85 /* Library.swift */,
 				8095787685A06ADDDE53AFA8 /* LibraryViews.swift */,
 				DA9940CF4CFF80C7061FDE3D /* LiveViews.swift */,
+				B9ED63C276D74FDD825ABA3B /* MusicLookup.swift */,
 				98EC3D95D0A8940B7E800EB8 /* Network.swift */,
 				4A3B7BB3CC31C6CC416C9386 /* OneWave.swift */,
 				DCF3C98BBA8449FA0D8BCF0E /* PlayerViews.swift */,
@@ -495,6 +498,7 @@
 				D026D0F5665B782AF0216175 /* Library.swift in Sources */,
 				EEE3F4AFF94819079F8CF929 /* LibraryViews.swift in Sources */,
 				D71C66EEA1FF40A010B32AA3 /* LiveViews.swift in Sources */,
+				7EB26F357705797C4EDB6142 /* MusicLookup.swift in Sources */,
 				9CD646283DA50954D2E24927 /* Network.swift in Sources */,
 				53739E8D1B3C4AB00A3296D0 /* OneWave.swift in Sources */,
 				FFC2C440DF6D8FEAA30CA6DE /* PlayerViews.swift in Sources */,
@@ -540,13 +544,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				OTHER_LDFLAGS = "$(inherited) -framework WaveCore -lsqlite3";
 				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ios;
 				SDKROOT = iphoneos;
@@ -652,13 +656,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				OTHER_LDFLAGS = "$(inherited) -framework WaveCore -lsqlite3";
 				PRODUCT_BUNDLE_IDENTIFIER = org.onewave.community.ios;
 				SDKROOT = iphoneos;

@@ -1,13 +1,25 @@
 # How 1-Wave finds and plays music on iPhone
 
-## YouTube search and playback in 1.2
+## Play from Track in 1.3
+
+Open a song in Search or Home. Use the three choices below the artwork.
+
+* **Full song** opens the 1-Wave queue. Press Play to use a matching imported file or connected server recording. If neither matches, iOS asks for Media & Apple Music permission. 1-Wave checks the Music library, then looks up a matching store ID using Apple's public search endpoint with the device region. The [iOS application music player](https://developer.apple.com/documentation/mediaplayer/mpmusicplayercontroller) handles those recordings. You need access to the recording through Music, typically an active subscription for catalog songs. The app does not include a subscription. Access can depend on account region, the installed Music app and signing configuration.
+* **YouTube** accepts a pasted video or playlist link. Tap the player or Play, then use Pause, the position slider and ten-second skips. Playlists have previous and next buttons. **Find on YouTube** searches the title and artist. The in-app site and native API search options are described below. A YouTube session requires the official player to stay visible and cannot continue in the native audio queue.
+* **Preview** loads the official Deezer widget on demand. Use the controls in that widget. Duration, availability and any sign-in prompts come from Deezer.
+
+The heart saves a reference. Use the menu to play next, queue or add to a playlist. To pause, resume, seek, shuffle or repeat, use the controls under the artwork or open the mini-player. Next requires another item in the queue. Files, server recordings and Music references can share that queue. Music playback delegates audio processing to iOS, so Studio effects, crossfade and downloads are unavailable on this path. A queue entry by itself is never proof of access or playback.
+
+Matching checks the normalized title, the artist or first artist credit and a two-second tolerance when both durations are known. Different editions can still share the same metadata. The region configured on the phone may differ from the Apple account storefront. If Music denies access, check iOS Settings, use YouTube or import your copy in Library.
+
+## YouTube search and playback
 
 1. In Search, type a title and artist. Choose **Search YouTube Music** in All or choose YouTube in the search menu. Select a result on the official page and press Play. The page opens in a full-screen Safari view inside 1-Wave. Use Done to return to your query. No API key is needed for this route.
 2. If the music site requests the standalone app, choose **Search YouTube videos**. That opens YouTube’s mobile results with the same search terms. Both choices are also available from catalog details. YouTube can require sign-in or consent, redirect to its own app, or decline playback for some regions, accounts and titles.
 3. To play a link directly, paste a YouTube or YouTube Music watch link, youtu.be share, live link or playlist URL into All. Tap **Play YouTube video** or **Play YouTube playlist**, then tap the visible player. If embedding is disabled, use **Watch on YouTube** to try the official watch page inside 1-Wave.
 4. Optional native results are available under Explore → YouTube Music → Enable native results with an API key. Enter your own enabled YouTube Data API v3 key on your phone. Keep any bundle restriction consistent with the ID assigned by your signing tool. Video searches request embeddable and syndicated results. Chart entries are checked for embeddability. Playlists open in the same player. The provider can still block playback after a metadata lookup.
 
-The app pauses its own player before presenting YouTube. The embedded player uses the [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) and derives the [origin from the installed bundle identifier](https://developers.google.com/youtube/terms/required-minimum-functionality). Playback controls belong to YouTube. No raw YouTube audio is extracted, saved or added to the native AVPlayer queue. The in-app browser handles its own cookies and sign-in. 1-Wave does not read the browser contents or collect credentials.
+The app pauses its own player before presenting YouTube. The embedded player uses the [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference) and derives the [origin from the installed bundle identifier](https://developers.google.com/youtube/terms/required-minimum-functionality). Additional native controls call the official player API and reflect its events. No raw YouTube audio is extracted, saved or added to the native AVPlayer queue. The in-app browser handles its own cookies and sign-in. 1-Wave does not read the browser contents or collect credentials.
 
 ## What changed in 1.1
 
@@ -17,7 +29,7 @@ The upstream app has no single 1-Wave catalog server or shared streaming account
 
 Search now starts in All. A typed query checks the library and requests Deezer metadata, open recordings from Internet Archive, and songs on the connected personal server. Select Songs, Artists, Releases or Playlists for paged Deezer results. An album or playlist opens its track list. Artist pages show top songs, albums and related artists. Selecting an artist also drives the similar artist shelf on Home. The ordering and coverage differ from YouTube Music.
 
-* A Deezer result is a catalog entry. Track details offer an exact title and artist match from the device or connected server, an official service link and searches for other recordings. The app never treats a metadata URL as a playable file.
+* A Deezer result is a catalog entry. The Track player resolves authorized sources as described above. The app never treats a metadata URL as a playable file.
 * Paste a full Deezer link in All, or paste a YouTube watch, short, live or playlist link to open the official player. A YouTube Music search link is available without a key. For in-app public video search and charts, go to Explore → YouTube Music → Enable native results with an API key and verify your own enabled Data API v3 key. Apply the appropriate bundle ID restrictions after re-signing. Video availability, embedding, ads, consent and regional decisions remain with YouTube. Provider video plays on screen with its own controls.
 * Use Explore → Open recordings, live concerts, free albums, classical recordings or radio for supported direct streams. Connect your own HTTPS Subsonic or Navidrome server in Settings. Permission to play or download depends on the item and server.
 * Home refreshes when activated, every 15 minutes while active and visible, and on pull-to-refresh. Search is debounced by 450 ms. Results come from the live APIs. The Deezer response cache holds at most 96 pages for five minutes. Refresh requests bypass it. New releases from Archive use public posting dates. The regional Deezer releases shelf is hidden when the feed is empty. No daily app rebuild or new backend is involved.

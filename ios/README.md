@@ -4,7 +4,7 @@ An unofficial community port of [Aakash Sharma’s 1-Wave](https://github.com/xs
 
 ## Online music
 
-See [catalog sources and access requirements](CATALOG.md). Search → All combines live metadata with your own tracks and open recordings. Open a catalog item for provider links and library matches. Type a title, tap Search YouTube Music or Search YouTube videos, then select a result and press Play inside 1-Wave. The official pages require no API key. Shared video and playlist links use the embedded YouTube player. Native results and charts require a YouTube Data API key. Home reloads trends, releases and related artists without installing an update.
+See [catalog sources and access requirements](CATALOG.md). Search → All combines live metadata with your own tracks and open recordings. Choose a track and tap Full song → Play for a matching imported track, personal server recording, Music library item or eligible Apple Music stream. The YouTube and Preview tabs use provider players. Type a title, tap Search YouTube Music or Search YouTube videos, then select a result and press Play inside 1-Wave. The official pages require no API key. Shared video and playlist links use the embedded YouTube player. Native results and charts require a YouTube Data API key. Home reloads trends, releases and related artists without installing an update.
 
 ## Install an unsigned build
 
