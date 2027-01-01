@@ -8,6 +8,7 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+<key>NSAppleMusicUsageDescription</key><string>Play matching songs from your Music library or Apple Music subscription inside 1-Wave.</string>
 <key>UIAppFonts</key><array>
 <string>dmsans_400.ttf</string>
 <string>dmsans_500.ttf</string>

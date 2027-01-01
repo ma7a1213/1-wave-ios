@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import WaveCore
 
 struct Song: Codable, Identifiable, Equatable {
-    enum Source: String, Codable { case files, radio, server, archive, commons }
+    enum Source: String, Codable { case files, radio, server, archive, commons, music }
     var id: String
     var title: String
     var artist: String

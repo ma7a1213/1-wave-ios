@@ -56,7 +56,12 @@ final class Launch: XCTestCase {
         let found = result.waitForExistence(timeout:35)
         capture("Live results")
         XCTAssertTrue(found)
-        if found { print("SEARCH_UI|\(result.identifier)|\(result.label)") }
+        if found {
+            print("SEARCH_UI|\(result.identifier)|\(result.label)")
+            result.tap()
+            XCTAssertTrue(app.buttons["track-play"].waitForExistence(timeout:20))
+            capture("Track playback sources")
+        }
     }
 
     func testTabsAndRestart() {

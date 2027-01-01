@@ -1,5 +1,26 @@
 # Verification record
 
+## YouTube integration in 1.2.0 beta 21
+
+[Public IPA](https://github.com/ma7a1213/1-wave-ios/releases/download/ios-1.2.0-beta.21/1-Wave-iOS.ipa) · [Device build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53132213682/job/164531116184) · [Beta 20 simulator logs](https://github.com/ma7a1213/1-wave-ios/actions/runs/53128400306/job/164519129103) · [How to search](CATALOG.md)
+
+The device build from `ab86662` passed the macOS and Windows package checks for unsigned ARM64 iPhoneOS, iOS 16 or later, build 4. Both published assets matched the local files on unauthenticated download. The app contains the Safari Services, YouTube site, embed and public API routes. The test video ID is absent from the release executable.
+
+* Size 4,050,825 bytes
+* SHA-256 `12b05f51d1fca16c880364be314e383bc459bd1b1005925fad4b6234c4249662`
+
+The two official search pages, IFrame API script and spoken clip embed page returned HTTP 200 in a direct HTTPS check. The search pages are controlled by YouTube. Their availability and sign-in requirements can vary. A reachable page alone does not demonstrate playback.
+
+### Playback test and limits
+
+The full simulator run on beta 20 passed 13 XCTest cases, including URL encoding, host validation, playlist routing, re-signing origin, search filters and key handling. The live search and navigation UI tests passed. The [search capture](Verification/YouTubeSearch.png) shows both official search buttons. It does not verify a signed-in search or song playback.
+
+**The YouTube playback test failed.** The simulator opened the visible IFrame player with a spoken clip and received the ready event. After the tap, [YouTube required sign-in](Verification/YouTubeSignIn.png) to confirm the request came from a person. No playing event was received. The site controls verification. Use **Watch on YouTube** to open the official watch page inside 1-Wave and complete any sign-in there. The browser and the embedded player have separate sessions. The app does not import session cookies.
+
+Beta 21 corrects the message below the player for this case. The screenshot shows beta 20's misleading attribution to the video owner. The only application source change between the two builds was the error text. The device artifact was rebuilt without repeating the automated YouTube request after the sign-in challenge.
+
+The independent public-domain Archive stream test passed again with 220,500 non-silent frames decoded. Saved position increased from 40 to 100 seconds during the separate background check. Those observations apply exclusively to native Archive playback. No YouTube API credential, provider login or physical iPhone was available for testing.
+
 ## Live catalog update 1.1.0
 
 The [device build](https://github.com/ma7a1213/1-wave-ios/actions/runs/53018207780/job/164164563194) compiled revision `72f35c261fd141a11604d1e75fd67652272e30a1` with Xcode 26.6. Both the macOS package step and a Windows check of the downloaded artifact passed. The 4,010,212-byte unsigned device IPA contains a platform-2 ARM64 Mach-O, device family 1, iOS 16 minimum, audio background mode and 41 fonts identical to upstream. There is no signing load command, embedded profile, arbitrary-loads ATS exception, test query file or test recording identifier in the release app.

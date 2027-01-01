@@ -111,6 +111,86 @@ final class Player: NSObject, ObservableObject {
     private var preloadedID: String?
     private var active: Song? { library.current }
 
+    private var music: MPMusicPlayerController?
+    private var musicPrepared = false
+    private var musicStarted = false
+    private var musicTimeout: Task<Void,Never>?
+    private let unavailable = "Music couldn’t play this recording. Check your subscription, region and sign-in, or use the other sources on Track."
+
+    private func loadMusic(_ song: Song, ticket: Int) {
+        try? AVAudioSession.sharedInstance().setActive(false)
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        playing = false
+        buffering = true
+        timer?.invalidate()
+        pending = Task {
+            do {
+                let controller = MPMusicPlayerController.applicationQueuePlayer
+                try await MusicLookup.queue(song,on:controller)
+                guard generation == ticket, !Task.isCancelled else { return }
+                music = controller
+                musicTimeout = Task {
+                    do { try await Task.sleep(nanoseconds:30_000_000_000) } catch { return }
+                    guard generation == ticket, !musicPrepared else { return }
+                    stop()
+                    error = unavailable
+                }
+                controller.prepareToPlay { [weak self] failure in
+                    Task { @MainActor in
+                        guard let self, self.generation == ticket else { return }
+                        self.musicTimeout?.cancel()
+                        self.pending = nil
+                        guard failure == nil else {
+                            self.stop()
+                            self.error = self.unavailable
+                            return
+                        }
+                        self.musicPrepared = true
+                        if let length = controller.nowPlayingItem?.playbackDuration, length.isFinite, length > 0 {
+                            self.duration = length
+                        }
+                        if self.library.position > 0 { controller.currentPlaybackTime = self.library.position }
+                        self.run()
+                    }
+                }
+            } catch {
+                guard generation == ticket, !Task.isCancelled else { return }
+                stop()
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    private func startTimer() {
+        lastTick = Date()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval:0.35,repeats:true) { [weak self] _ in
+            Task { @MainActor in self?.tick() }
+        }
+    }
+
+    private func musicTime(_ controller: MPMusicPlayerController, now: Date) -> Double? {
+        let seconds = controller.currentPlaybackTime
+        let state = controller.playbackState
+        if state == .playing, seconds.isFinite, seconds >= 0, seconds != library.position {
+            musicStarted = true
+            playing = true
+            buffering = false
+            return seconds
+        }
+        if musicStarted, !buffering, state == .stopped || state == .paused {
+            if duration > 0 && library.position >= duration - 1.5 { advance(automatic:true) }
+            else { pause() }
+            return nil
+        }
+        if stalledSince == nil { stalledSince = now }
+        if let start = stalledSince, now.timeIntervalSince(start) > 20 {
+            stop()
+            error = unavailable
+        }
+        return nil
+    }
+
     func start() async {
         guard !ready else { return }
         do {
@@ -194,6 +274,12 @@ final class Player: NSObject, ObservableObject {
 
     private func clear() {
         generation += 1
+        musicTimeout?.cancel()
+        musicTimeout = nil
+        music?.stop()
+        music = nil
+        musicPrepared = false
+        musicStarted = false
         stalledSince = nil
         pending?.cancel()
         pending = nil
@@ -225,6 +311,10 @@ final class Player: NSObject, ObservableObject {
         tail = outgoing
         fadeLength = overlap
         let ticket = generation
+        if song.source == .music {
+            if autoplay { loadMusic(song,ticket:ticket) }
+            return
+        }
         do {
             try activate()
             let location = try url(song)
@@ -350,7 +440,8 @@ final class Player: NSObject, ObservableObject {
     func seek(_ value: Double) {
         guard active?.source != .radio, value.isFinite else { return }
         library.position = min(max(0,value), max(0,duration - 0.05))
-        if deck != nil { load(autoplay:playing) }
+        if let music, musicPrepared { music.currentPlaybackTime = library.position }
+        else if deck != nil { load(autoplay:playing) }
         else { stream.seek(to:CMTime(seconds:library.position, preferredTimescale:600)) }
         nowPlaying()
     }
@@ -369,11 +460,20 @@ final class Player: NSObject, ObservableObject {
     }
 
     func toggle() {
-        if playing { pause() } else { run() }
+        if playing || buffering { pause() } else { run() }
     }
 
     func run() {
         guard active != nil else { return }
+        if let music, musicPrepared {
+            guard !playing else { return }
+            buffering = true
+            stalledSince = Date()
+            music.play()
+            startTimer()
+            return
+        }
+        if active?.source == .music && buffering { return }
         if stream.currentItem == nil && deck == nil {
             if let active { refreshArtwork(active) }
             attempts = 0
@@ -389,16 +489,14 @@ final class Player: NSObject, ObservableObject {
                 tail?.node.play()
             } else { stream.playImmediately(atRate: active?.source == .radio ? 1 : library.rate) }
             playing = true
-            lastTick = Date()
-            timer?.invalidate()
-            timer = Timer.scheduledTimer(withTimeInterval:0.35, repeats:true) { [weak self] _ in
-                Task { @MainActor in self?.tick() }
-            }
+            startTimer()
             nowPlaying()
         } catch { self.error = error.localizedDescription }
     }
 
     func pause() {
+        if active?.source == .music && !musicPrepared && buffering { clear() }
+        music?.pause()
         stalledSince = nil
         pending?.cancel()
         pending = nil
@@ -421,12 +519,19 @@ final class Player: NSObject, ObservableObject {
     }
 
     private func tick() {
-        guard playing, let active else { return }
+        guard playing || (musicPrepared && buffering), let active else { return }
         let now = Date()
         let elapsed = min(1, now.timeIntervalSince(lastTick))
         lastTick = now
         if let sleep, sleep <= now { self.sleep = nil; pause(); return }
-        buffering = pending != nil || (deck == nil && !streamIsAdvancing)
+        let seconds: Double
+        if let music {
+            guard let time = musicTime(music,now:now) else { return }
+            seconds = time
+        } else {
+            seconds = deck?.time ?? stream.currentTime().seconds
+            buffering = pending != nil || (deck == nil && !streamIsAdvancing)
+        }
         if buffering {
             if stalledSince == nil { stalledSince = now }
             if let since = stalledSince, now.timeIntervalSince(since) > 20 { recoverStream() }
@@ -437,7 +542,6 @@ final class Player: NSObject, ObservableObject {
             if recoveredAt == nil { recoveredAt = now }
             if let recoveredAt, now.timeIntervalSince(recoveredAt) > 8 { attempts = 0 }
         }
-        let seconds = deck?.time ?? stream.currentTime().seconds
         if seconds.isFinite && seconds >= 0 { library.position = seconds }
         if let end = abEnd, seconds >= end { seek(abStart ?? 0); return }
         if !counted {
@@ -488,6 +592,7 @@ final class Player: NSObject, ObservableObject {
     }
 
     private func nowPlaying() {
+        if active?.source == .music { return }
         guard let active else { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; return }
         var info: [String:Any] = [MPMediaItemPropertyTitle:active.title, MPMediaItemPropertyArtist:active.artist,
             MPMediaItemPropertyAlbumTitle:active.album, MPNowPlayingInfoPropertyElapsedPlaybackTime:library.position,

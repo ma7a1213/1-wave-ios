@@ -37,6 +37,35 @@ final class LiveCatalogTests: XCTestCase {
         print("YOUTUBE_ROUTES|site search, playlist, video, re-signing origin and API filters passed")
     }
 
+    func testTrackMatchingAndQueue() throws {
+        let entry = try XCTUnwrap(Listing(["id":3563558041,"title":"MONTAGEM PERIGOSA","duration":82,
+                                          "artist":["name":"KVRXD"],"type":"track"]))
+        let target = entry.musicRequest
+        let other = Song(id:"own",title:"Montagem Perigosa",artist:"Kvrxd",source:.files,seconds:82)
+        XCTAssertTrue(entry.matches(other))
+        XCTAssertFalse(target.sameRecording(title:target.title,artist:"KVRXD2",seconds:82))
+        XCTAssertFalse(target.sameRecording(title:target.title,artist:"KVRXD",seconds:92))
+        XCTAssertFalse(target.sameRecording(title:target.title + " (Slowed)",artist:target.artist,seconds:82))
+        XCTAssertNil(target.remote)
+        XCTAssertFalse(target.canSave)
+        let restored = try JSONDecoder().decode(Song.self,from:JSONEncoder().encode(target))
+        XCTAssertTrue(entry.matches(restored))
+        XCTAssertEqual(restored.source,.music)
+        let rows: [Object] = [
+            ["kind":"song","trackId":1,"trackName":target.title,"artistName":"KVRXD","trackTimeMillis":92000],
+            ["kind":"song","trackId":2,"trackName":target.title,"artistName":"KVRXD, SEKIMANE & dj Samir","trackTimeMillis":82000]
+        ]
+        XCTAssertEqual(MusicLookup.storeID(target,results:rows),"2")
+    }
+
+    func testLiveMetadataMatch() async throws {
+        let page = try await Catalog.shared.page("track/3563558041",refresh:true)
+        let listing = try XCTUnwrap(page.items.first)
+        let id = try await MusicLookup.search(listing.musicRequest,region:"US")
+        print("MUSIC_MATCH|\(listing.artist)|\(listing.title)|\(listing.seconds)|\(id)")
+        XCTAssertEqual(id,"1873717353")
+    }
+
     func testProviderLinks() {
         XCTAssertEqual(YouTube.sharedMedia("https://youtu.be/0123456789_?si=abc")?.id, "0123456789_")
         XCTAssertEqual(YouTube.sharedMedia("https://music.youtube.com/playlist?list=PL-123")?.page.path,"/playlist")
@@ -127,12 +156,18 @@ final class LiveCatalogTests: XCTestCase {
         XCTAssertTrue(player.streamIsAdvancing)
         player.pause()
         let start = player.library.position
+        try await Task.sleep(nanoseconds:1_000_000_000)
+        XCTAssertFalse(player.playing)
+        XCTAssertEqual(player.library.position,start,accuracy:0.1)
+        player.seek(start+2)
+        XCTAssertEqual(player.library.position,start+2,accuracy:0.1)
         player.run()
         for _ in 0..<30 {
             try await Task.sleep(nanoseconds:500_000_000)
-            if player.library.position > start + 1 { break }
+            if player.library.position > start + 3 { break }
         }
-        XCTAssertGreaterThan(player.library.position,start+1)
+        XCTAssertGreaterThan(player.library.position,start+3)
+        print("TRANSPORT|paused=\(start)|seek=\(start+2)|resumed=\(player.library.position)")
         let bytes = try await Network.data(address)
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp3")
         defer { try? FileManager.default.removeItem(at:file) }

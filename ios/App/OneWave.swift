@@ -180,10 +180,10 @@ struct PlayButton: View {
     @EnvironmentObject var p: Player
     var body: some View {
         Button { p.toggle() } label: {
-            Image(systemName:p.playing ? "pause.fill" : "play.fill").frame(width:44,height:44)
+            Image(systemName:p.playing || p.buffering ? "pause.fill" : "play.fill").frame(width:44,height:44)
                 .foregroundStyle(.white).background(LinearGradient(colors:[.pink,.purple],startPoint:.topLeading,endPoint:.bottomTrailing),in:Circle())
-                .overlay { if p.buffering { ProgressView().tint(.white) } }
-        }.accessibilityLabel(p.playing ? "Pause" : "Play")
+                .overlay { if p.buffering { ProgressView().scaleEffect(1.7).tint(.white) } }
+        }.accessibilityLabel(p.playing || p.buffering ? "Pause" : "Play")
     }
 }
 
