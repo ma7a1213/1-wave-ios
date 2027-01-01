@@ -230,6 +230,7 @@ struct Discover: View {
     @EnvironmentObject var p: Player
     @State var scope = "All"
     @State var query = ""
+    @State private var hasYouTubeKey = false
     @State private var selection = ""
     @State private var songs: [Song] = []
     @State private var albums: [Record] = []
@@ -285,6 +286,7 @@ struct Discover: View {
             more = false
             busy = true
             do { try await Task.sleep(nanoseconds:450_000_000) } catch { return }
+            hasYouTubeKey = YouTube.key() != nil
             selection = query.trimmingCharacters(in:.whitespacesAndNewlines)
             version += 1
             await search(1)
@@ -303,6 +305,11 @@ struct Discover: View {
         } else if let path = Catalog.selection(selection), scope == "All" {
             Section("Deezer") { CatalogResults(path:path,refresh:version) }
         } else if scope == "All" && !selection.isEmpty {
+            Section("YouTube") {
+                if hasYouTubeKey {
+                    NavigationLink("YouTube songs and videos") { Discover(scope:"YouTube",query:selection).navigationTitle("YouTube") }
+                } else { YouTubeSites(query:selection) }
+            }
             Section("Deezer") { CatalogResults(path:"search",query:selection,refresh:version) }
             Section("More results") {
                 ForEach(["Artists","Releases","Playlists","YouTube","Concerts","Commons"],id:\.self) { kind in

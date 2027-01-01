@@ -31,7 +31,7 @@ func endpoint(_ base: String, _ query: [String: String]) throws -> URL {
 enum Network {
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpAdditionalHeaders = ["User-Agent": "1-Wave-iOS/1.1 (https://github.com/ma7a1213/1-wave-ios)"]
+        configuration.httpAdditionalHeaders = ["User-Agent": "1-Wave-iOS/1.2 (https://github.com/ma7a1213/1-wave-ios)"]
         configuration.timeoutIntervalForRequest = 20
         configuration.httpShouldSetCookies = false
         return URLSession(configuration: configuration)

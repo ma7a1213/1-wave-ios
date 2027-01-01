@@ -167,22 +167,40 @@ enum YouTube {
         return nil
     }
 
-    static func search(_ text: String, type: String, token: String?, key: String) async throws -> ([Result],String?) {
+    static func site(_ text: String, music: Bool) -> URL? {
+        let term = text.trimmingCharacters(in:.whitespacesAndNewlines)
+        if term.isEmpty { return secure(music ? "https://music.youtube.com/" : "https://m.youtube.com/") }
+        return try? endpoint(music ? "https://music.youtube.com/search" : "https://m.youtube.com/results",
+                             [(music ? "q" : "search_query"):term])
+    }
+
+    static func request(_ text: String, type: String, token: String?, key: String) throws -> URLRequest {
         let charts = text.isEmpty
-        var params = ["part":"snippet","maxResults":"25","regionCode":Locale.current.region?.identifier ?? "US"]
+        var params = ["part":charts ? "snippet,status" : "snippet","maxResults":"25"]
+        if let country = Locale.current.region?.identifier, country.count == 2 { params["regionCode"] = country }
         if charts {
             params["chart"] = "mostPopular"
             params["videoCategoryId"] = "10"
         } else {
             params["type"] = type
             params["q"] = text
-            if type == "video" { params["videoCategoryId"] = "10" }
+            if type == "video" {
+                params["videoCategoryId"] = "10"
+                params["videoEmbeddable"] = "true"
+                params["videoSyndicated"] = "true"
+            }
         }
         params["pageToken"] = token
         let address = try endpoint("https://www.googleapis.com/youtube/v3/" + (charts ? "videos" : "search"),params)
         var request = URLRequest(url:address)
         request.setValue(key,forHTTPHeaderField:"X-Goog-Api-Key")
         request.setValue(Bundle.main.bundleIdentifier,forHTTPHeaderField:"X-Ios-Bundle-Identifier")
+        return request
+    }
+
+    static func search(_ text: String, type: String, token: String?, key: String) async throws -> ([Result],String?) {
+        let charts = text.isEmpty
+        let request = try Self.request(text,type:type,token:token,key:key)
         let (data,response) = try await Network.session.data(for:request)
         guard data.count <= 4_000_000, let json = try JSONSerialization.jsonObject(with:data) as? Object else {
             throw URLError(.cannotParseResponse)
@@ -193,12 +211,19 @@ enum YouTube {
         }
         let kind = charts ? "video" : type
         let items = json.rows("items").compactMap { item -> Result? in
+            if charts, item.object("status")["embeddable"] as? Bool != true { return nil }
             let snippet = item.object("snippet")
             let id = charts ? item.text("id") : item.object("id").text(kind + "Id")
             guard !id.isEmpty, id.range(of:"^[a-zA-Z0-9_-]+$",options:.regularExpression) != nil else { return nil }
             let path = kind == "video" ? "watch?v=" : kind == "playlist" ? "playlist?list=" : "channel/"
             guard let link = secure("https://music.youtube.com/" + path + id) else { return nil }
-            return Result(id:id,title:snippet.text("title"),author:snippet.text("channelTitle"),
+            let title = snippet.text("title")
+                .replacingOccurrences(of:"&quot;",with:"\"")
+                .replacingOccurrences(of:"&#39;",with:"'")
+                .replacingOccurrences(of:"&lt;",with:"<")
+                .replacingOccurrences(of:"&gt;",with:">")
+                .replacingOccurrences(of:"&amp;",with:"&")
+            return Result(id:id,title:title,author:snippet.text("channelTitle"),
                           image:secure(snippet.object("thumbnails").object("medium").text("url")),page:link)
         }
         return (items,json["nextPageToken"] as? String)
@@ -233,7 +258,7 @@ struct YouTubeSettings: View {
                     }
                 }
             } footer: {
-                Text("Your key enables public YouTube music video, channel and playlist searches. Videos use YouTube’s player. Channels and playlists open YouTube Music. The key stays in Keychain.")
+                Text("Optional. Search the official sites inside 1-Wave without a key. A YouTube Data API v3 key adds native results and charts. It stays in Keychain and is sent only to Google.")
             }
             Link("Google API credentials",destination:URL(string:"https://console.cloud.google.com/apis/credentials")!)
         }.navigationTitle("YouTube")

@@ -3,6 +3,40 @@ import XCTest
 @testable import OneWave
 
 final class LiveCatalogTests: XCTestCase {
+    @MainActor
+    func testYouTubeRouting() throws {
+        let query = "A+B & سلام / 100% #1"
+        for music in [true,false] {
+            let site = try XCTUnwrap(YouTube.site(query,music:music))
+            XCTAssertEqual(site.host,music ? "music.youtube.com" : "m.youtube.com")
+            let params = URLComponents(url:site,resolvingAgainstBaseURL:false)?.queryItems
+            XCTAssertEqual(params?.first?.name,music ? "q" : "search_query")
+            XCTAssertEqual(params?.first?.value,query)
+        }
+        let key = UUID().uuidString
+        let request = try YouTube.request(query,type:"video",token:"abc+123",key:key)
+        let address = try XCTUnwrap(request.url)
+        XCTAssertEqual(request.value(forHTTPHeaderField:"X-Goog-Api-Key"),key)
+        XCTAssertFalse(address.absoluteString.contains(key))
+        XCTAssertTrue(address.absoluteString.contains("videoEmbeddable=true"))
+        XCTAssertTrue(address.absoluteString.contains("videoSyndicated=true"))
+        XCTAssertTrue(address.absoluteString.contains("pageToken=abc%2B123"))
+        let channel = try YouTube.request("artist",type:"channel",token:nil,key:key)
+        XCTAssertFalse(channel.url!.absoluteString.contains("videoEmbeddable"))
+        let video = try XCTUnwrap(YouTube.sharedMedia("https://youtu.be/jNQXAC9IVRw?si=discard"))
+        let (html,base) = try XCTUnwrap(YouTubePlayer.document(video,bundle:"Org.Example.Resigned"))
+        XCTAssertEqual(base.absoluteString,"https://org.example.resigned/")
+        XCTAssertTrue(html.contains("youtube-nocookie.com/embed/jNQXAC9IVRw?"))
+        XCTAssertTrue(html.contains("playsinline=1"))
+        XCTAssertFalse(html.contains("discard"))
+        XCTAssertNil(YouTubePlayer.document(video,bundle:"example.org/?q=bad"))
+        let list = try XCTUnwrap(YouTube.sharedMedia("https://music.youtube.com/playlist?list=PL-123"))
+        let (playlist,_) = try XCTUnwrap(YouTubePlayer.document(list,bundle:"org.example.app"))
+        XCTAssertTrue(playlist.contains("videoseries?"))
+        XCTAssertTrue(playlist.contains("list=PL-123"))
+        print("YOUTUBE_ROUTES|site search, playlist, video, re-signing origin and API filters passed")
+    }
+
     func testProviderLinks() {
         XCTAssertEqual(YouTube.sharedMedia("https://youtu.be/0123456789_?si=abc")?.id, "0123456789_")
         XCTAssertEqual(YouTube.sharedMedia("https://music.youtube.com/playlist?list=PL-123")?.page.path,"/playlist")
